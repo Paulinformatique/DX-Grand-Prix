@@ -12726,7 +12726,7 @@ function terminer(){
     carriere.historique = (carriere.historique || []).concat([{ c: cle, t: Date.now(), cl: tri.map(v => v.joueur ? "__joueur" : v.nom), bmw: enBmw, v: carriere.voiture,
       e: place === 1 && tri[1] ? (() => { const v2 = tri[1], tot = toursCourse() * piste.longueur;
         const t2 = v2.tempsFinal != null ? v2.tempsFinal : jeu.chrono + Math.max(0, tot - v2.distance) / Math.max(v2.v, 15); return Math.round((t2 - moi.tempsFinal) * 100) / 100; })() : null,
-      mt: bonusTour || undefined }]).slice(-400);
+      mt: bonusTour || undefined, zw: (jeu.zw && jeu.zw.elu === moi) || undefined }]).slice(-400);
     carriere.stats.courses++;
     if (place <= 3) carriere.stats.podiums++;
     if (place === 1) carriere.stats.victoires++;
@@ -15159,21 +15159,24 @@ const DEFIS = [
     sous: () => (+((carriere.stats || {}).victoires) || 0) + " victoires sur 100" },
   { id: "dix-suite", logo: "🔥", nom: "10 victoires d'affilée", test: () => serieVictoires().max >= 10,
     sous: () => { const s = serieVictoires(); return "meilleure série : " + s.max + " · en cours : " + s.cours; } },
-  { id: "avance-15", logo: "🚀", nom: "Gagner un GP de la Part 2 avec plus de 15 s d'avance",
-    test: () => (carriere.historique || []).some(x => estPart2(x.c) && x.e >= 15),
-    sous: () => { const m = Math.max(0, ...(carriere.historique || []).filter(x => estPart2(x.c) && typeof x.e === "number").map(x => x.e)); return m ? "ta plus grosse avance : " + m.toFixed(1).replace(".", ",") + " s" : "à partir de maintenant : l'avance de chaque victoire est retenue"; } },
+  { id: "easydort2-avance", logo: "🚀", nom: "Victoire à Easydort 2 avec plus de 15 s d'avance sur le 2ᵉ",
+    test: () => (carriere.historique || []).some(x => x.c === "Easydort 2" && x.e >= 15),
+    sous: () => { const l = (carriere.historique || []).filter(x => x.c === "Easydort 2" && typeof x.e === "number").map(x => x.e); return l.length ? "ta plus grosse avance : " + Math.max(...l).toFixed(1).replace(".", ",") + " s" : "à partir de maintenant : l'avance de chaque victoire est retenue"; } },
+  { id: "thorson-tour", logo: "⚔️", nom: "Moins de 1:12 au tour à Thorson (1 ou 2)", test: () => tourDe("Thorson") !== null && tourDe("Thorson") < 72, sous: () => sousTemps(tourDe("Thorson"), 72) },
+  { id: "fumbulane-tour", logo: "🌉", nom: "Moins de 1:20 au tour à Fumbulane (1 ou 2)", test: () => tourDe("Fumbulane") !== null && tourDe("Fumbulane") < 80, sous: () => sousTemps(tourDe("Fumbulane"), 80) },
+  { id: "bakou-course", logo: "🇦🇿", nom: "Moins de 6:40 sur la course à Bakou (1 ou 2)", test: () => courseDe("Bakou") !== null && courseDe("Bakou") < 400, sous: () => sousTemps(courseDe("Bakou"), 400) },
+  { id: "honda-jozuki2", logo: "🏯", nom: "Podium à Jozuki 2 avec la Honda NSX-R",
+    test: () => (carriere.historique || []).some(x => x.c === "Jozuki 2" && x.v === iVoit("Honda NSX-R") && (x.cl || []).indexOf("__joueur") >= 0 && (x.cl || []).indexOf("__joueur") <= 2),
+    sous: () => "à partir de maintenant : la voiture de chaque course est retenue" },
+  { id: "zawarudo-kujota2", logo: "🕰️", nom: "Être choisi par ZA WARUDO à Kujota 2",
+    test: () => (carriere.historique || []).some(x => x.c === "Kujota 2" && x.zw), sous: () => "la roue doit tomber sur toi · à partir de maintenant" },
   { id: "tours-10", logo: "⏱️", nom: "Meilleur tour de la course sur 10 GP différents de la Part 2",
     test: () => toursRapides().length >= 10, sous: () => toursRapides().length + " GP sur 10 · à partir de maintenant" },
   { id: "m3-p2", logo: "🐢", nom: "Victoire à un GP de la Part 2 avec la BMW M3",
     test: () => (carriere.historique || []).some(x => estPart2(x.c) && x.cl && x.cl[0] === "__joueur" && x.v === iVoit("BMW M3")), sous: () => "n'importe quel GP de la Part 2" },
   defiVoiture("f40-mono", "🔦", "Monocoule", "Ferrari F40", true),
-  defiVoiture("furai-thorson", "⚔️", "Thorson", "Mazda Furai", false),
   defiVoiture("etron-odysseus", "⚡", "Odysseus", "Audi e-tron Vision GT", false),
-  defiVoiture("c6-kujota", "🏜️", "Kujota", "Corvette C6", false),
-  defiVoiture("c4-jozuki", "🥖", "Jozuki", "Citroën C4 Lounge", false),
-  defiVoiture("cadillac-piami", "🌴", "Piami", "Cadillac Eldorado", true),
   defiVoiture("4runner-fumbulane", "🌧️", "Fumbulane", "Toyota 4Runner", true),
-  defiVoiture("porsche-bronzemond", "🥉", "BronzeMond", "Porsche 911 Turbo", false),
   { id: "garage", logo: "🔑", nom: "Avoir toutes les voitures", test: () => VOITURES.every((_, i) => (carriere.possedees || []).includes(i)), sous: () => (carriere.possedees || []).length + " voitures sur " + VOITURES.length }
 ];
 /* Kujota 2 : les temps d'avant la correction de la dune étaient trop rapides (le bug
