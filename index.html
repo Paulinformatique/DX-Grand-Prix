@@ -12723,7 +12723,10 @@ function terminer(){
     // l'historique complet : le classement de chaque course, pour le Paddock
     // « bmw » : les pilotes qui roulaient en BMW parce que le joueur a leur voiture ; leur course ne compte pas au Paddock
     const enBmw = jeu.voitures.filter(v => !v.joueur && PILOTES.some(p => p.nom === v.nom && p.voiture !== v.modele)).map(v => v.nom);
-    carriere.historique = (carriere.historique || []).concat([{ c: cle, t: Date.now(), cl: tri.map(v => v.joueur ? "__joueur" : v.nom), bmw: enBmw, v: carriere.voiture }]).slice(-400);
+    carriere.historique = (carriere.historique || []).concat([{ c: cle, t: Date.now(), cl: tri.map(v => v.joueur ? "__joueur" : v.nom), bmw: enBmw, v: carriere.voiture,
+      e: place === 1 && tri[1] ? (() => { const v2 = tri[1], tot = toursCourse() * piste.longueur;
+        const t2 = v2.tempsFinal != null ? v2.tempsFinal : jeu.chrono + Math.max(0, tot - v2.distance) / Math.max(v2.v, 15); return Math.round((t2 - moi.tempsFinal) * 100) / 100; })() : null,
+      mt: bonusTour || undefined }]).slice(-400);
     carriere.stats.courses++;
     if (place <= 3) carriere.stats.podiums++;
     if (place === 1) carriere.stats.victoires++;
@@ -15119,6 +15122,14 @@ const tourDe = n => minDef((carriere.records || {})[n], (carriere.records || {})
 const courseDe = n => minDef((carriere.recordsCourse || {})[n], (carriere.recordsCourse || {})[n + " 2"]);
 const victoireAvec = (noms, vi) => (carriere.historique || []).some(x => noms.includes(x.c) && x.cl && x.cl[0] === "__joueur" && x.v === vi);
 const iVoit = nom => VOITURES.findIndex(v => v.nom === nom);
+// un GP avec une voiture imposée (« les deux » : Part 1 ou Part 2 ; sinon la Part 2 seulement)
+function defiVoiture(id, logo, gp, voiture, lesDeux){
+  const noms = lesDeux ? [gp, gp + " 2"] : [gp + " 2"];
+  return { id, logo, nom: "Victoire à " + gp + (lesDeux ? " (1 ou 2)" : " 2") + " avec la " + voiture,
+    test: () => victoireAvec(noms, iVoit(voiture)), sous: () => "à partir de maintenant : la voiture de chaque course est retenue" };
+}
+function serieVictoires(){ let max = 0, cours = 0; for (const x of carriere.historique || []){ if (x.cl && x.cl[0] === "__joueur"){ cours++; max = Math.max(max, cours); } else cours = 0; } return { max, cours }; }
+const toursRapides = () => [...new Set((carriere.historique || []).filter(x => x.mt && estPart2(x.c)).map(x => x.c))];
 const sousTemps = (t, lim) => t === null ? "pas encore de temps" : "ton meilleur : " + chrono(t) + (t < lim ? "" : " · il manque " + (t - lim).toFixed(2).replace(".", ",") + " s");
 const DEFIS = [
   { id: "tous-gp", logo: "🌍", nom: "Victoire à tous les Grands Prix (Part 1 et Part 2)",
@@ -15138,6 +15149,31 @@ const DEFIS = [
   { id: "easydort-course", logo: "🌴", nom: "Moins de 8:30 sur la course à Easydort (1 ou 2)", test: () => courseDe("Easydort") !== null && courseDe("Easydort") < 510, sous: () => sousTemps(courseDe("Easydort"), 510) },
   { id: "kujota2-course", logo: "🏜️", nom: "Moins de 7:10 sur la course à Kujota 2", test: () => { const t = (carriere.recordsCourse || {})["Kujota 2"]; return t > 0 && t < 430; }, sous: () => sousTemps((carriere.recordsCourse || {})["Kujota 2"] || null, 430) },
   { id: "cristiano-tour", logo: "⚽", nom: "Moins de 1:17 au tour à Cristiano (1 ou 2)", test: () => tourDe("Cristiano") !== null && tourDe("Cristiano") < 77, sous: () => sousTemps(tourDe("Cristiano"), 77) },
+  // ── les 15 défis de décembre 2026 ──
+  { id: "bafisson-tout", logo: "🧱", nom: "Victoire à Bafisson avec chaque voiture du garage (1 ou 2)",
+    test: () => VOITURES.every((_, i) => victoireAvec(["Bafisson", "Bafisson 2"], i)),
+    sous: () => VOITURES.filter((_, i) => victoireAvec(["Bafisson", "Bafisson 2"], i)).length + " voitures sur " + VOITURES.length + " · à partir de maintenant : la voiture de chaque course est retenue" },
+  { id: "milliardaire", logo: "💎", nom: "Avoir 1 milliard de berries", test: () => (+carriere.argent || 0) >= 1e9,
+    sous: () => (Math.floor((+carriere.argent || 0) / 1e6)).toLocaleString("fr-FR") + " M sur 1 000 M" },
+  { id: "cent-victoires", logo: "💯", nom: "100 victoires en carrière", test: () => (+((carriere.stats || {}).victoires) || 0) >= 100,
+    sous: () => (+((carriere.stats || {}).victoires) || 0) + " victoires sur 100" },
+  { id: "dix-suite", logo: "🔥", nom: "10 victoires d'affilée", test: () => serieVictoires().max >= 10,
+    sous: () => { const s = serieVictoires(); return "meilleure série : " + s.max + " · en cours : " + s.cours; } },
+  { id: "avance-15", logo: "🚀", nom: "Gagner un GP de la Part 2 avec plus de 15 s d'avance",
+    test: () => (carriere.historique || []).some(x => estPart2(x.c) && x.e >= 15),
+    sous: () => { const m = Math.max(0, ...(carriere.historique || []).filter(x => estPart2(x.c) && typeof x.e === "number").map(x => x.e)); return m ? "ta plus grosse avance : " + m.toFixed(1).replace(".", ",") + " s" : "à partir de maintenant : l'avance de chaque victoire est retenue"; } },
+  { id: "tours-10", logo: "⏱️", nom: "Meilleur tour de la course sur 10 GP différents de la Part 2",
+    test: () => toursRapides().length >= 10, sous: () => toursRapides().length + " GP sur 10 · à partir de maintenant" },
+  { id: "m3-p2", logo: "🐢", nom: "Victoire à un GP de la Part 2 avec la BMW M3",
+    test: () => (carriere.historique || []).some(x => estPart2(x.c) && x.cl && x.cl[0] === "__joueur" && x.v === iVoit("BMW M3")), sous: () => "n'importe quel GP de la Part 2" },
+  defiVoiture("f40-mono", "🔦", "Monocoule", "Ferrari F40", true),
+  defiVoiture("furai-thorson", "⚔️", "Thorson", "Mazda Furai", false),
+  defiVoiture("etron-odysseus", "⚡", "Odysseus", "Audi e-tron Vision GT", false),
+  defiVoiture("c6-kujota", "🏜️", "Kujota", "Corvette C6", false),
+  defiVoiture("c4-jozuki", "🥖", "Jozuki", "Citroën C4 Lounge", false),
+  defiVoiture("cadillac-piami", "🌴", "Piami", "Cadillac Eldorado", true),
+  defiVoiture("4runner-fumbulane", "🌧️", "Fumbulane", "Toyota 4Runner", true),
+  defiVoiture("porsche-bronzemond", "🥉", "BronzeMond", "Porsche 911 Turbo", false),
   { id: "garage", logo: "🔑", nom: "Avoir toutes les voitures", test: () => VOITURES.every((_, i) => (carriere.possedees || []).includes(i)), sous: () => (carriere.possedees || []).length + " voitures sur " + VOITURES.length }
 ];
 /* Kujota 2 : les temps d'avant la correction de la dune étaient trop rapides (le bug
