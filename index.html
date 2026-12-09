@@ -6794,17 +6794,17 @@ function retirerVoitures(liste){
 }
 // les comptes qui ont utilisé la faille : une fois, et seulement sur ce compte-là
 const SANCTIONS_DX = { "80437751": { id: "faille-sauvegarde-1", retirer: true, argent: 20000000 }, "34086666": { id: "faille-sauvegarde-1", retirer: true, argent: 20000000 } };
-function messageSanction(texte){
+function messageSanction(texte, titreTxt){
   const nom = (typeof nomJeu === "function" && nomJeu()) || carriere.prenom || "";
   const fond = document.createElement("div");
   fond.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(5,8,14,.78);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Bahnschrift,'Segoe UI',sans-serif";
   const boite = document.createElement("div");
   boite.style.cssText = "max-width:440px;width:100%;background:#151b27;border:1px solid #f2b632;border-radius:14px;padding:22px 22px 18px;color:#e9edf5;box-shadow:0 20px 60px rgba(0,0,0,.6)";
-  const titre = document.createElement("div"); titre.textContent = "🔧 Message de l'équipe DX Grand Prix";
+  const titre = document.createElement("div"); titre.textContent = titreTxt || "🔧 Message de l'équipe DX Grand Prix";
   titre.style.cssText = "font-weight:800;letter-spacing:.04em;color:#f2b632;font-size:17px;margin-bottom:12px";
   const corps = document.createElement("div"); corps.textContent = String(texte || MSG_SANCTION).replace("{nom}", nom).replace("Salut  !", "Salut !");
   corps.style.cssText = "white-space:pre-line;line-height:1.45;font-size:15px";
-  const ok = document.createElement("button"); ok.textContent = "Compris !";
+  const ok = document.createElement("button"); ok.textContent = titreTxt ? "Trop bien !" : "Compris !";
   ok.style.cssText = "margin-top:18px;width:100%;height:42px;border:0;border-radius:10px;background:#f2b632;color:#151b27;font:800 15px Bahnschrift,sans-serif;cursor:pointer";
   ok.onclick = () => fond.remove();
   boite.append(titre, corps, ok); fond.append(boite); document.body.append(fond);
@@ -11684,7 +11684,7 @@ function chocMono(v, dt){
     if (o.grim4){ v.boostM = ch; v.v += 3; if (moi){ v.flashM = { c: "rgba(255,230,120,", t: ch }; bip(880, 0.15, 0.25, "triangle"); } continue; }
     if (o.bulle){ if (v.immuM && t >= 3) continue; v.bulleM = ch; if (moi){ bip(300, 0.25, 0.25, "sine"); v.flashM = { c: "rgba(90,170,255,", t: ch }; } continue; }
     if (o.monstre){ peurMono(v, 1.5, 0.45, false); continue; }
-    if (o.raptor){ if (v.immuM && t >= 3) continue; v.v *= 0.75; v.dinoM = ch + 4; if (moi){ bip(160, 0.3, 0.35, "sawtooth"); setTimeout(() => bip(120, 0.4, 0.3, "sawtooth"), 150); v.flashM = { c: "rgba(120,200,60,", t: ch }; if (typeof secousse !== "undefined") secousse = Math.max(secousse, 1.1); } continue; }
+    if (o.raptor){ if (v.immuM && t >= 3) continue; v.v *= 0.75; v.dinoM = ch + 4; v.devenuDino = true; if (moi){ bip(160, 0.3, 0.35, "sawtooth"); setTimeout(() => bip(120, 0.4, 0.3, "sawtooth"), 150); v.flashM = { c: "rgba(120,200,60,", t: ch }; if (typeof secousse !== "undefined") secousse = Math.max(secousse, 1.1); } continue; }
   }
 }
 
@@ -12726,7 +12726,7 @@ function terminer(){
     carriere.historique = (carriere.historique || []).concat([{ c: cle, t: Date.now(), cl: tri.map(v => v.joueur ? "__joueur" : v.nom), bmw: enBmw, v: carriere.voiture,
       e: place === 1 && tri[1] ? (() => { const v2 = tri[1], tot = toursCourse() * piste.longueur;
         const t2 = v2.tempsFinal != null ? v2.tempsFinal : jeu.chrono + Math.max(0, tot - v2.distance) / Math.max(v2.v, 15); return Math.round((t2 - moi.tempsFinal) * 100) / 100; })() : null,
-      mt: bonusTour || undefined, zw: (jeu.zw && jeu.zw.elu === moi) || undefined }]).slice(-400);
+      mt: bonusTour || undefined, zw: (jeu.zw && jeu.zw.elu === moi) || undefined, dino: moi.devenuDino || undefined }]).slice(-400);
     carriere.stats.courses++;
     if (place <= 3) carriere.stats.podiums++;
     if (place === 1) carriere.stats.victoires++;
@@ -15170,13 +15170,14 @@ const DEFIS = [
     sous: () => "à partir de maintenant : la voiture de chaque course est retenue" },
   { id: "zawarudo-kujota2", logo: "🕰️", nom: "Être choisi par ZA WARUDO à Kujota 2",
     test: () => (carriere.historique || []).some(x => x.c === "Kujota 2" && x.zw), sous: () => "la roue doit tomber sur toi · à partir de maintenant" },
-  { id: "tours-10", logo: "⏱️", nom: "Meilleur tour de la course sur 10 GP différents de la Part 2",
-    test: () => toursRapides().length >= 10, sous: () => toursRapides().length + " GP sur 10 · à partir de maintenant" },
-  { id: "m3-p2", logo: "🐢", nom: "Victoire à un GP de la Part 2 avec la BMW M3",
-    test: () => (carriere.historique || []).some(x => estPart2(x.c) && x.cl && x.cl[0] === "__joueur" && x.v === iVoit("BMW M3")), sous: () => "n'importe quel GP de la Part 2" },
-  defiVoiture("f40-mono", "🔦", "Monocoule", "Ferrari F40", true),
-  defiVoiture("etron-odysseus", "⚡", "Odysseus", "Audi e-tron Vision GT", false),
-  defiVoiture("4runner-fumbulane", "🌧️", "Fumbulane", "Toyota 4Runner", true),
+  { id: "mono2-course", logo: "🚪", nom: "Moins de 4:06 sur la course à Monocoule 2", test: () => { const r = (carriere.recordsCourse || {})["Monocoule 2"]; return r > 0 && r < 246; },
+    sous: () => sousTemps((carriere.recordsCourse || {})["Monocoule 2"] || null, 246) },
+  { id: "podium-bbg", logo: "🎭", nom: "Finir une course avec le podium exact : 1. Bryan · 2. Bastiet · 3. Giornoe",
+    test: () => (carriere.historique || []).some(x => (x.cl || []).slice(0, 3).join("|") === "Bryan|Bastiet|Giornoe"), sous: () => "dans cet ordre, sinon ça ne compte pas" },
+  { id: "odysseus-tour", logo: "🌊", nom: "Moins de 1:03 au tour à Odysseus (1 ou 2)", test: () => tourDe("Odysseus") !== null && tourDe("Odysseus") < 63, sous: () => sousTemps(tourDe("Odysseus"), 63) },
+  { id: "odysseus-course", logo: "🏛️", nom: "Moins de 5:32 sur la course à Odysseus (1 ou 2)", test: () => courseDe("Odysseus") !== null && courseDe("Odysseus") < 332, sous: () => sousTemps(courseDe("Odysseus"), 332) },
+  { id: "scary-mono2", logo: "🦖", nom: "Victoire à Monocoule 2 après avoir été changé en raptor par Scary Monsters",
+    test: () => (carriere.historique || []).some(x => x.c === "Monocoule 2" && x.dino && x.cl && x.cl[0] === "__joueur"), sous: () => "il faut se faire griffer par un raptor, et gagner quand même · à partir de maintenant" },
   { id: "garage", logo: "🔑", nom: "Avoir toutes les voitures", test: () => VOITURES.every((_, i) => (carriere.possedees || []).includes(i)), sous: () => (carriere.possedees || []).length + " voitures sur " + VOITURES.length }
 ];
 /* Kujota 2 : les temps d'avant la correction de la dune étaient trop rapides (le bug
@@ -15222,6 +15223,17 @@ function ouvrirPostGame(){
   if (nv.length){ try { rafraichirMenu(); } catch (e) {} }
   try { if (window.TCHAT_defis) window.TCHAT_defis(); } catch (e) {}
 }
+// au lancement : les nouveaux défis que la partie remplit déjà sont validés, et la prime versée avec un message
+setTimeout(function accueilDefis(){
+  if (typeof jeu === "undefined" || jeu.phase !== "menu"){ setTimeout(accueilDefis, 3000); return; }
+  if (!postGameOuvert()) return;
+  let nv = []; try { nv = verifierDefis(true); } catch (e) { return; }
+  if (!nv.length) return;
+  sauver(); try { rafraichirMenu(); } catch (e) {}
+  const total = nv.length * PRIME_DEFI / 1e6;
+  messageSanction((nv.length > 1 ? "Salut {nom} ! Tu as déjà réussi " + nv.length + " nouveaux défis Post-Game :\n\n" : "Salut {nom} ! Tu as déjà réussi un nouveau défi Post-Game :\n\n") +
+    nv.map(d => d.logo + " " + d.nom).join("\n") + "\n\nVoilà tes " + total.toLocaleString("fr-FR") + " M de berries 💰", "🏆 Nouveau" + (nv.length > 1 ? "x défis réussis" : " défi réussi") + " !");
+}, 4000);
 document.getElementById("btn-postgame").onclick = () => (() => (() => ouvrirPostGame())())();
 document.getElementById("btn-retour-postgame").onclick = () => { rafraichirMenu(); montrer("ecran-accueil"); };
 setInterval(() => { const b = document.getElementById("btn-postgame"); if (b) b.style.display = postGameOuvert() ? "" : "none"; }, 1000);
