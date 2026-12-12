@@ -4793,7 +4793,7 @@ function construireDecor(piste){
       if (S.mirage) panneau(S.mirage.s0 - 130, "MIRAGES : LA ROUTE TOURNE");
       panneau(S.lapins[0] - 90, "LAPINS : ROUTE GLISSANTE");
       panneau(S.boomerangs[0].s - 80, "BOOMERANGS");
-      for (const s0 of [30, 2340, 3180]) panneau(s0 * L / 4800 - 70, "BANDES : PASSEZ AU VERT");
+      for (const s0 of [120, 1700, 3300]) panneau(s0 * L / 4800, "FURY ROAD : LE CONVOI");
       panneau(140, "KANGOUROU BOXEUR EN KART"); }
   }
 
@@ -10317,7 +10317,7 @@ const hashS = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453
 const modS = s => { const L = piste.longueur; return ((s % L) + L) % L; };
 const ecartS = (a, b) => { const L = piste.longueur; let d = modS(a) - modS(b); if (d > L / 2) d -= L; if (d < -L / 2) d += L; return d; };   // a − b, par le plus court
 const dansS = (s, a, b) => { s = modS(s); return a <= b ? s >= a && s <= b : s >= a || s <= b; };
-const PER_KG = 6.5, TRAV_KG = 2.6, PER_TR = 26, V_TR = 26, LONG_TR = 54, PER_FE = 18, FERME_FE = 3.2;
+const PER_KG = 6.5, TRAV_KG = 2.6, PER_TR = 26, V_TR = 26, LONG_TR = 54, PER_FE = 26, FERME_FE = 2.4;
 const PER_VA = 7, PER_BR = 5.2, AVERT_BR = 1.5, PER_KO = 9, PER_AR = 4.4, PER_CR = 5.5, BEAT_S = 0.9, VERT_S = 0.36, V_CONV = 95, PER_BO = 4.2, VOL_BO = 2.6;
 const FUMEE_S = [0.42, 0.37, 0.33];
 let soopCache = null;
@@ -10333,16 +10333,15 @@ function sitesSoop(){
     syd: [M(4300), M(1100)], gold: [M(1100), M(2300)], bush: [M(2300), M(3150)], out: [M(3150), M(4300)],
     ferry: { s0: M(800), s1: M(1030) }, tunnel: [M(2124), M(2280)], gue: [M(1885), M(1975)], flip: [M(2560), M(3440)],
     vagues: [], cadeaux: [], kangs: [], braises: [], koalas: [], araignees: [], crocs: [], pads: [], boomerangs: [],
-    train: { s0: M(3174), s1: M(3660) }, willy: [M(3220), M(4180)], emus: [M(3200), M(4200)], lapins: [M(3700), M(4150)] };
+    train: { s0: M(3174), s1: M(3660) }, willy: [M(3220), M(4180)], emus: [M(3200), M(4200)], lapins: [M(3560), M(4210)] };
   for (let s = M(2350); s < M(4250); s += M(92) + al() * 20) S.kangs.push({ s, ph: al() * PER_KG, sens: al() < 0.5 ? 1 : -1 });
-  for (let s = M(1390); s < M(1720); s += 38) S.vagues.push({ s, ph: al() * PER_VA });
+  for (let s = M(1180); s < M(2090); s += 36){ if ((s > S.tunnel[0] - 40 && s < S.tunnel[1] + 40) || (s > S.gue[0] - 40 && s < S.gue[1] + 40)) continue; S.vagues.push({ s, ph: al() * PER_VA }); }
   for (let k2 = 0; k2 < 13; k2++){ const s = M(1140) + k2 * M(76); if (s > S.tunnel[0] - 25 && s < S.tunnel[1] + 25) continue; if (s > S.gue[0] - 20 && s < S.gue[1] + 20) continue;
     S.cadeaux.push({ s, lat: [-0.55, 0, 0.55][k2 % 3] * D, id: k2 }); }
   let sg = 1; for (let s = M(2330); s < M(3130); s += 30){ S.braises.push({ s, lat: sg * D * (0.2 + al() * 0.5), ph: al() * PER_BR, r: 2.2 }); sg = -sg; }
   for (let k2 = 0; k2 < 8; k2++) S.koalas.push({ s: M(2370) + k2 * M(98), lat: (al() * 1.3 - 0.65) * D, ph: al() * PER_KO, id: k2 });
   for (const u of [2480, 2760, 3020]) S.araignees.push({ s: M(u), ph: al() * PER_AR });
   for (const l of [-0.7, -0.25, 0.25, 0.7]) S.crocs.push({ s: (S.gue[0] + S.gue[1]) / 2 + (al() - 0.5) * 50, lat: l * D, ph: al() * PER_CR });
-  for (const [a, b] of [[M(30), M(380)], [M(2340), M(2560)], [M(3180), M(3360)]]) for (let s = a; s < b; s += 30) S.pads.push({ s });
   for (const [a, b] of [[M(3480), M(3620)], [M(4080), M(4250)], [M(2680), M(2820)]]) for (let s = a; s < b; s += 34) S.boomerangs.push({ s, sens: al() < 0.5 ? 1 : -1, ph: al() * PER_BO });
   // le mirage : à la sortie d'une ligne droite de l'Outback, la route semble continuer tout droit
   let best = null;
@@ -10386,16 +10385,24 @@ const etatVague = w => { const u = ((jeu.chrono + w.ph) % PER_VA + PER_VA) % PER
 const etatBraise = e => { const u = ((jeu.chrono + e.ph) % PER_BR + PER_BR) % PER_BR; return u < AVERT_BR ? { ph: "avert", u: u / AVERT_BR } : u < AVERT_BR + 0.3 ? { ph: "frappe", u: (u - AVERT_BR) / 0.3 } : u < AVERT_BR + 2.1 ? { ph: "brule", u: (u - AVERT_BR - 0.3) / 1.8 } : null; };
 const etatKoala = k => { const u = ((jeu.chrono + k.ph) % PER_KO + PER_KO) % PER_KO; return u < 1.1 ? { ph: "chute", u: u / 1.1 } : u < 4.1 ? { ph: "assis", u: (u - 1.1) / 3 } : u < 4.8 ? { ph: "remonte", u: (u - 4.1) / 0.7 } : null; };
 const etatAraignee = a => { const w = Math.sin(((jeu.chrono + a.ph) / PER_AR) * Math.PI * 2), lat = DEMI_PISTE * 1.15 * w; return { lat, h: 0.9 + 5.5 * w * w }; };
-const etatWilly = () => { const S = sitesSoop(), lg = S.willy[1] - S.willy[0]; return { s: S.willy[0] + ((jeu.chrono * 9) % lg + lg) % lg, lat: 0.55 * DEMI_PISTE * Math.sin(jeu.chrono / 2.3), r: 10 }; };
-const etatEmu = k => { const S = sitesSoop(), lg = S.emus[1] - S.emus[0]; return { s: S.emus[0] + ((jeu.chrono * 12 + k * 71) % lg + lg) % lg, lat: 0.78 * DEMI_PISTE * Math.sin(jeu.chrono * 0.9 + k * 1.3) }; };
+const etatsWilly = () => { const S = sitesSoop(), lg = S.willy[1] - S.willy[0]; return [0, 0.5].map(o => ({ s: S.willy[0] + ((jeu.chrono * 7 + o * lg) % lg + lg) % lg, lat: 0.55 * DEMI_PISTE * Math.sin(jeu.chrono / 2.3 + o * 7), r: 11 })); };
+const etatEmu = k => { const S = sitesSoop(), lg = S.emus[1] - S.emus[0]; return { s: S.emus[0] + ((jeu.chrono * 12 + k * 63) % lg + lg) % lg, lat: 0.78 * DEMI_PISTE * Math.sin(jeu.chrono * 0.9 + k * 1.3) }; };
 const etatCroc = c => { const u = ((jeu.chrono + c.ph) % PER_CR + PER_CR) % PER_CR; return u < 1.0 ? { ph: "yeux", u } : u < 1.5 ? { ph: "claque", u: (u - 1.0) / 0.5 } : null; };
 const etatBoom = b => { const u = ((jeu.chrono + b.ph) % PER_BO + PER_BO) % PER_BO / VOL_BO; if (u >= 1) return null; return { u, lat: b.sens * (DEMI_PISTE + 10) * Math.cos(u * Math.PI * 2), cle: Math.floor((jeu.chrono + b.ph) / PER_BO) }; };
-const vertS = () => ((jeu.chrono % BEAT_S) + BEAT_S) % BEAT_S < VERT_S;
-// le convoi de Fury Road : deux convois de cinq véhicules qui font le tour à 340 km/h (actifs au dernier tour)
-function convoiSoop(){
-  const L = piste.longueur, l = [];
-  for (let g2 = 0; g2 < 2; g2++){ const tete = g2 * L / 2 + V_CONV * jeu.chrono;
-    for (let k = 0; k < 5; k++) l.push({ g: g2, k, s: modS(tete - k * 15), lat: (g2 === 0 && k === 0 ? 0.3 : 0.62) * DEMI_PISTE * Math.sin(jeu.chrono * 0.8 + k * 1.9 + g2 * 3), doof: g2 === 0 && k === 0 }); }
+// l'intensité d'une zone à l'endroit s : monte sur ses 250 premiers mètres, retombe sur ses 150 derniers (rien n'arrive d'un coup)
+const rampeS = (s, a, b, m0 = 250, m1 = 150) => { if (!dansS(s, a, b)) return 0; return Math.max(0, Math.min(1, modS(s - a) / m0, modS(b - s) / m1)); };
+// Down Under : la crue du gué monte pendant le 4ᵉ tour, à mesure qu'on s'en approche
+const crueGue = (s, ev) => { if (ev !== "downunder") return 0; const S = sitesSoop(), d = ecartS(S.gue[0], s); return d < -120 ? 1 : Math.max(0, Math.min(1, (900 - d) / 700)); };
+// Fury Road : chaque voiture a son convoi. Il surgit derrière elle au début du dernier tour, la rattrape (10 m/s plus vite qu'elle),
+// la serre, la cogne, et le camion du guitariste crache du feu en la dépassant. 50 secondes, puis il file devant et disparaît.
+const DUREE_FURY = 50;
+function convoiDe(v){
+  if (v._furyT0 == null || v.s == null) return [];
+  const t = jeu.chrono - v._furyT0; if (t < 0 || t > DUREE_FURY) return [];
+  const o = -70 + 9 * t, l = [];
+  for (let k = 0; k < 6; k++){ const rel = o - k * 17, doof = k === 5;
+    const vise = Math.max(-0.75, Math.min(0.75, (v.lat || 0) / DEMI_PISTE)) * DEMI_PISTE, w = Math.abs(rel) < 25 ? 0.65 : 0.2;   // il vient serrer la voiture quand il arrive à sa hauteur
+    l.push({ k, rel, s: modS(v.s + rel), lat: (1 - w) * 0.6 * DEMI_PISTE * Math.sin(jeu.chrono * 0.9 + k * 1.9) + w * (vise + (k % 2 ? 2.2 : -2.2)), doof }); }
   return l;
 }
 const vmaxSoop = v => (v.R && v.R.vmax) || 75;
@@ -10404,81 +10411,92 @@ function adhSoop(v){ return estSoop() && v._adhS != null ? v._adhS : 1; }
 function chocSoop(v, dt){
   v._capS = 1; v._adhS = 1;
   if (!estSoop() || v.s == null || v.tempsFinal != null || qualifEv()) return;
-  const S = sitesSoop(), L = piste.longueur, s = modS(v.s), lat = v.lat || 0, D = DEMI_PISTE, ev = evSoop(v.tour), ch = jeu.chrono, obs = [];
-  const sPrec = v._sPrecS == null ? s : v._sPrecS; v._sPrecS = s;
+  const S = sitesSoop(), s = modS(v.s), lat = v.lat || 0, D = DEMI_PISTE, ev = evSoop(v.tour), ch = jeu.chrono, obs = [];
   v._chocS = v._chocS || {};
   const moi = v.joueur && v === jeu.joueur;
+  // les adversaires : ils évitent, et quand ils prennent quelque chose ça leur coûte moins (sinon on les laisse sur place)
+  const kB = v.joueur ? 1 : 0.35;
   const flash = (c, f) => { if (moi){ v.flashS = { c, t: ch }; if (typeof secousse !== "undefined") secousse = Math.max(secousse, f); } };
-  const pousse = (sg, f) => { if (v.joueur){ const p = auPoint(piste, s); v.deriveX = (v.deriveX || 0) + p.nx * sg * f; v.deriveZ = (v.deriveZ || 0) + p.nz * sg * f; } else v.vlat = (v.vlat || 0) + sg * f * 1.2; };
-  const touche = (cle, f, sonne, c, force) => { if (v._chocS[cle]) return false; v._chocS[cle] = 1; v.v *= f; if (sonne) v.sonne = Math.max(v.sonne || 0, sonne); flash(c, force); return true; };
-  const cap = x => { v._capS = Math.min(v._capS, x); };
+  const pousse = (sg, f) => { f *= kB; if (v.joueur){ const p = auPoint(piste, s); v.deriveX = (v.deriveX || 0) + p.nx * sg * f; v.deriveZ = (v.deriveZ || 0) + p.nz * sg * f; } else v.vlat = (v.vlat || 0) + sg * f * 1.2; };
+  const touche = (cle, f, sonne, c, force) => { if (v._chocS[cle]) return false; v._chocS[cle] = 1; v.v *= 1 - (1 - f) * kB; if (sonne) v.sonne = Math.max(v.sonne || 0, sonne * kB); flash(c, force); return true; };
+  const cap = x => { v._capS = Math.min(v._capS, 1 - (1 - x) * kB); };
+  const adh = x => { v._adhS = Math.min(v._adhS, x); };
   const pres = (s2, l2, r) => (ecartS(s, s2)) ** 2 + (lat - l2) ** 2 < r * r;
+  // décale la voiture sur le côté (le road train est plein : on ne passe pas au travers)
+  const decaler = nl => { if (v.joueur){ const p = auPoint(piste, s), d = nl - lat; v.x += p.nx * d; v.z += p.nz * d; } v.lat = nl; if (!v.joueur) v.vlat = 0; };
   // ── toute la course : le kangourou boxeur ──
   { const sb = sBoxeur(ch), lb = latBoxeur(ch), ds = ecartS(s, sb);
-    if (Math.abs(ds) < 2.8 && Math.abs(lat - lb) < 2.4 && touche("box:" + Math.floor(ch / 3), 0.9, 0.3, "#ffcc33", 0.9)){ pousse(Math.sign(lat - lb) || 1, 7); if (moi){ v.powS = ch; if (typeof bip === "function") bip(120, 0.15, 0.4, "square"); } }
+    if (Math.abs(ds) < 2.8 && Math.abs(lat - lb) < 2.4 && touche("box:" + Math.floor(ch / 3), 0.85, 0.4, "#ffcc33", 1.0)){ pousse(Math.sign(lat - lb) || 1, 8); if (moi && typeof bip === "function") bip(120, 0.15, 0.4, "square"); }
     if (!v.joueur && ds < 0 && ds > -100) obs.push({ s: sb, lat: lb, r: 1.5 }); }
   // ── toute la course : le ferry de Sydney (la barrière se baisse pendant qu'on relève la passerelle) ──
-  { const f = ferryFerme(); if (f >= 0){ const d = ecartS(S.ferry.s0, s); if (d > -1 && d < 170){ const vS = Math.sqrt(2 * 16 * Math.max(0, d - 2)); cap(Math.max(0, vS / vmaxSoop(v))); } } }
+  { const f = ferryFerme(); if (f >= 0){ const d = ecartS(S.ferry.s0, s); if (d > -1 && d < 170){ const vS = Math.sqrt(2 * 16 * Math.max(0, d - 2)); v._capS = Math.min(v._capS, Math.max(0, vS / vmaxSoop(v))); } } }
   if (ev === "outback"){
     for (const k of S.kangs){ const ds = ecartS(k.s, s); if (ds < -4 || ds > 120) continue; const st = etatKang(k); if (!st) continue;
-      if (!v.joueur && st.h < 1.4) obs.push({ s: k.s, lat: st.lat, r: 1.4 });
-      if (Math.abs(ds) < 1.6 && Math.abs(lat - st.lat) < 1.5 && st.h < 1.5 && touche("k" + Math.round(k.s) + ":" + Math.floor((ch + k.ph) / PER_KG), 0.72, 0.5, "#c98a4a", 1.4)){ pousse(Math.sign(lat - st.lat) || 1, 5); if (moi && typeof bip === "function") bip(90, 0.25, 0.35, "square"); } }
+      if (!v.joueur && st.h < 1.9) obs.push({ s: k.s, lat: st.lat, r: 1.5 });
+      if (Math.abs(ds) < 2.1 && Math.abs(lat - st.lat) < 1.8 && st.h < 1.9 && touche("k" + Math.round(k.s) + ":" + Math.floor((ch + k.ph) / PER_KG), 0.6, 0.7, "#c98a4a", 1.8)){
+        pousse(Math.sign(lat - st.lat) || 1, 7); if (moi){ v.kangS = { t: ch, s: k.s, lat: st.lat }; if (typeof bip === "function"){ bip(90, 0.3, 0.4, "square"); bip(60, 0.4, 0.3, "sawtooth"); } } } }
     const tr = etatTrain();
     if (tr && dansS(s, S.train.s0 - 30, S.train.s1 + 10)){ const dq = ecartS(s, tr.tete);
-      if (dq < 1.5 && dq > -LONG_TR - 1){ const dl = Math.abs(lat - tr.lat);
-        if (dl < 2.4 && touche("tr:" + Math.floor(ch / 2), 0.5, 0.7, "#d0d0d0", 1.8)) pousse(Math.sign(lat - tr.lat) || 1, 8);
-        else if (dl < 6 && v.v > V_TR + 3){ if (v.joueur) pousse(-Math.sign(lat - tr.lat) || -1, 5 * dt); else v.vlat = (v.vlat || 0) - (Math.sign(lat - tr.lat) || 1) * 4 * dt; } }     // le souffle : il aspire sur le côté
-      if (!v.joueur && dq < -LONG_TR && dq > -LONG_TR - 120) for (let k = 0; k <= LONG_TR; k += 9) obs.push({ s: tr.tete - LONG_TR + k, lat: tr.lat, r: 1.8 }); }
+      if (dq < 2 && dq > -LONG_TR - 2){ const dl = lat - tr.lat;
+        if (Math.abs(dl) < 2.5){   // dedans : on est renvoyé sur le côté, et ça secoue
+          const sg = Math.sign(dl) || 1, nl = tr.lat + sg * 2.55; decaler(Math.abs(nl) < D - 0.5 ? nl : tr.lat - sg * 2.55);
+          if (touche("tr:" + Math.floor(ch / 2), 0.55, 0.6, "#d0d0d0", 1.8) && moi && typeof bip === "function") bip(70, 0.4, 0.4, "square"); }
+        else if (Math.abs(dl) < 6 && v.v > V_TR + 3){ if (v.joueur) pousse(-Math.sign(dl), 5 * dt); else v.vlat = (v.vlat || 0) - Math.sign(dl) * 3 * dt; } }     // le souffle : il aspire sur le côté
+      if (!v.joueur && dq < -LONG_TR + 4 && dq > -LONG_TR - 140) for (let k = 0; k <= LONG_TR; k += 6) obs.push({ s: tr.tete - LONG_TR + k, lat: tr.lat, r: 2.2 }); }
     // le mirage : certains pilotes s'y laissent prendre
-    const m = S.mirage; if (m && !v.joueur && hashS(v.idJ || v.num || (v.nom || "").length, v.tour) < 0.28){ const d = modS(s - m.s0); if (d < 150 || modS(m.s0 - s) < 30){ v.viseSableK = m.cote * (D + Math.min(25, d * 0.25)); v.evitK = 0.5; } }
+    const m = S.mirage; if (m && !v.joueur && hashS(v.idJ || v.num || (v.nom || "").length, v.tour) < 0.22){ const d = modS(s - m.s0); if (d < 110 || modS(m.s0 - s) < 30){ v.viseSableK = m.cote * (D + Math.min(16, d * 0.2)); v.evitK = 0.5; } }
   }
   if (ev === "gold"){
-    for (const w of S.vagues){ if (Math.abs(ecartS(s, w.s)) > 19) continue; const st = etatVague(w); if (!st) continue;
+    const r = rampeS(s, S.gold[0], S.gold[1]);
+    for (const w of S.vagues){ if (Math.abs(ecartS(s, w.s)) > 18 || r <= 0.2) continue; const st = etatVague(w); if (!st) continue;
       const front = S.mer * (D + 8 - (2 * D + 8) * (st.ph === "deferle" ? st.u : 1));
-      if (st.ph === "mouille" || (lat - front) * S.mer > 0){ v._adhS = Math.min(v._adhS, 0.5); if (!v.joueur) cap(0.9); }
-      if (st.ph === "deferle" && Math.abs(lat - front) < 1.2 && touche("va" + Math.round(w.s) + ":" + Math.floor((ch + w.ph) / PER_VA), 0.9, 0, "#bfe8ff", 0.6)) pousse(-S.mer, 4); }
+      if (st.ph === "mouille" || (lat - front) * S.mer > 0){ adh(1 - 0.5 * r); if (!v.joueur) cap(0.95); }
+      if (st.ph === "deferle" && Math.abs(lat - front) < 1.4 && touche("va" + Math.round(w.s) + ":" + Math.floor((ch + w.ph) / PER_VA), 0.85, 0.2, "#bfe8ff", 0.9)) pousse(-S.mer, 6); }
     for (const c of S.cadeaux){ const cle = "cad" + c.id + ":" + v.tour; if (v._chocS[cle] || !pres(c.s, c.lat, 1.7)) continue; v._chocS[cle] = 1;
-      const bon = hashS(c.id + 1, v.tour + 7) < 0.6;
-      if (bon) v.v = Math.max(v.v, Math.min(v.v + 7, vmaxSoop(v) * 1.1)); else { v.v *= 0.72; v.sonne = Math.max(v.sonne || 0, 0.4); }
+      const bon = hashS(c.id + 1, v.tour + 7) < 0.55;
+      if (bon) v.v = Math.max(v.v, Math.min(v.v + 6, vmaxSoop(v) * 1.08)); else { v.v *= 1 - 0.28 * kB; v.sonne = Math.max(v.sonne || 0, 0.4 * kB); }
       if (moi){ v.cadeauS = { bon, t: ch }; flash(bon ? "#7dff8e" : "#333333", bon ? 0.3 : 1.0); if (typeof bip === "function") bip(bon ? 880 : 110, 0.2, 0.3, bon ? "triangle" : "square"); } }
     // le requin du récif cogne contre la vitre du tunnel
     if (dansS(s, S.tunnel[0], S.tunnel[1])){ const n = Math.floor(ch / 5), sr = S.tunnel[0] + (n * 37) % (S.tunnel[1] - S.tunnel[0]), cote = n % 2 ? 1 : -1;
       if (((ch % 5) + 5) % 5 < 0.4 && Math.abs(ecartS(s, sr)) < 8 && lat * cote > 0 && touche("rq:" + n, 0.93, 0, "#2a6f9a", 1.2)) pousse(-cote, 3); }
   }
   if (ev === "feu"){
-    for (const e of S.braises){ const ds = ecartS(e.s, s); if (ds < -6 || ds > 110) continue; const st = etatBraise(e); if (!st) continue;
-      if (!v.joueur && st.ph !== "brule") obs.push(e);
-      if (st.ph === "frappe" && pres(e.s, e.lat, e.r + 1) && touche("br" + Math.round(e.s) + ":" + Math.floor((ch + e.ph) / PER_BR), 0.78, 0.5, "#ff7a1a", 1.3)) pousse(Math.sign(lat - e.lat) || 1, 4); }
+    const r = rampeS(s, S.bush[0], S.bush[1]);
+    for (const e of S.braises){ const ds = ecartS(e.s, s); if (ds < -6 || ds > 110 || rampeS(e.s, S.bush[0], S.bush[1]) < 0.3) continue; const st = etatBraise(e); if (!st) continue;
+      if (!v.joueur && st.ph !== "brule" && ds > 2) obs.push(e);
+      if (st.ph === "frappe" && pres(e.s, e.lat, e.r + 1) && touche("br" + Math.round(e.s) + ":" + Math.floor((ch + e.ph) / PER_BR), 0.75, 0.5, "#ff7a1a", 1.4)) pousse(Math.sign(lat - e.lat) || 1, 5); }
     for (const k of S.koalas){ const ds = ecartS(k.s, s); if (ds < -4 || ds > 110) continue; const st = etatKoala(k); if (!st) continue;
-      if (!v.joueur && st.ph !== "remonte") obs.push({ s: k.s, lat: k.lat, r: 1.3 });
-      if ((st.ph === "assis" || (st.ph === "chute" && st.u > 0.8)) && pres(k.s, k.lat, 1.9) && touche("ko" + k.id + ":" + Math.floor((ch + k.ph) / PER_KO), 0.7, 0.5, "#9a9a9a", 1.4)) pousse(Math.sign(lat - k.lat) || 1, 4); }
+      if (!v.joueur && ds > 2 && (st.ph === "assis" || (st.ph === "chute" && st.u > 0.4))) obs.push({ s: k.s, lat: k.lat, r: 1.2 });
+      if ((st.ph === "assis" || (st.ph === "chute" && st.u > 0.8)) && pres(k.s, k.lat, 2.0) && touche("ko" + k.id + ":" + Math.floor((ch + k.ph) / PER_KO), 0.65, 0.6, "#9a9a9a", 1.5)) pousse(Math.sign(lat - k.lat) || 1, 5); }
     for (const a of S.araignees){ if (Math.abs(ecartS(s, a.s)) > 2) continue; const st = etatAraignee(a);
-      if (st.h < 1.9 && Math.abs(lat - st.lat) < 1.4 && touche("ar" + Math.round(a.s) + ":" + Math.floor((ch + a.ph) / (PER_AR / 2)), 0.92, 0, "#ffffff", 0.4) && moi) v.toileS = ch; }
-    const w = etatWilly();
-    if (Math.abs(ecartS(s, w.s)) < w.r && Math.abs(lat - w.lat) < w.r){ cap(0.86); v._adhS = Math.min(v._adhS, 0.7); if (v.joueur) pousse(Math.sign(w.lat - lat), 9 * dt); else v.vlat = (v.vlat || 0) + Math.sign(w.lat - lat) * 6 * dt; if (moi) v.willyS = ch; }
-    if (!v.joueur && ecartS(w.s, s) > 0 && ecartS(w.s, s) < 120) obs.push({ s: w.s, lat: w.lat, r: 7 });
+      if (st.h < 1.9 && Math.abs(lat - st.lat) < 1.5 && touche("ar" + Math.round(a.s) + ":" + Math.floor((ch + a.ph) / (PER_AR / 2)), 0.92, 0, "#ffffff", 0.4) && moi) v.toileS = ch; }
+    for (const w of etatsWilly()){
+      if (Math.abs(ecartS(s, w.s)) < w.r && Math.abs(lat - w.lat) < w.r){ cap(0.85); adh(0.65); if (v.joueur) pousse(Math.sign(w.lat - lat), 11 * dt); else v.vlat = (v.vlat || 0) + Math.sign(w.lat - lat) * 3 * dt; if (moi) v.willyS = ch; }
+      if (!v.joueur && ecartS(w.s, s) > 0 && ecartS(w.s, s) < 120) obs.push({ s: w.s, lat: w.lat, r: 6 }); }
   }
   if (ev === "downunder"){
-    for (let k = 0; k < 14; k++){ const e = etatEmu(k), ds = ecartS(e.s, s); if (ds < -4 || ds > 90) continue;
-      if (!v.joueur) obs.push({ s: e.s, lat: e.lat, r: 1.2 });
-      if (Math.abs(ds) < 1.7 && Math.abs(lat - e.lat) < 1.5 && touche("emu" + k + ":" + Math.floor(ch / 1.5), 0.78, 0.3, "#5a4632", 1.0)) pousse(Math.sign(lat - e.lat) || 1, 5); }
-    if (dansS(s, S.lapins[0], S.lapins[1])){ v._adhS = Math.min(v._adhS, 0.6); cap(0.9); }
-    if (dansS(s, S.gue[0], S.gue[1])){ cap(0.84);
-      for (const c of S.crocs){ const st = etatCroc(c), ds = ecartS(c.s, s); if (!st) continue;
-        if (!v.joueur && ds > 0 && ds < 80) obs.push({ s: c.s, lat: c.lat, r: 1.6 });
-        if (st.ph === "claque" && pres(c.s, c.lat, 2.2) && touche("cr" + Math.round(c.lat) + ":" + Math.floor((ch + c.ph) / PER_CR), 0.55, 0.8, "#2f5d2a", 1.8)) pousse(Math.sign(lat - c.lat) || 1, 6); } }
-    else if (!v.joueur && ecartS(S.gue[0], s) > 0 && ecartS(S.gue[0], s) < 90) for (const c of S.crocs) if (etatCroc(c)) obs.push({ s: c.s, lat: c.lat, r: 1.6 });
+    for (let k = 0; k < 16; k++){ const e = etatEmu(k), ds = ecartS(e.s, s); if (ds < -4 || ds > 90 || rampeS(e.s, S.emus[0], S.emus[1], 150, 100) < 0.3) continue;
+      if (!v.joueur && ds > 2) obs.push({ s: e.s, lat: e.lat, r: 1.2 });
+      if (Math.abs(ds) < 1.8 && Math.abs(lat - e.lat) < 1.6 && touche("emu" + k + ":" + Math.floor(ch / 1.5), 0.72, 0.4, "#5a4632", 1.2)) pousse(Math.sign(lat - e.lat) || 1, 6); }
+    { const r = rampeS(s, S.lapins[0], S.lapins[1], 200, 120); if (r > 0){ adh(1 - 0.45 * r); cap(1 - 0.08 * r); } }
+    const crue = crueGue(s, ev);
+    if (dansS(s, S.gue[0], S.gue[1]) && crue > 0.05){ cap(1 - 0.2 * crue);
+      for (const c of S.crocs){ const st = etatCroc(c); if (!st || crue < 0.6) continue;
+        if (st.ph === "claque" && pres(c.s, c.lat, 2.2) && touche("cr" + Math.round(c.lat) + ":" + Math.floor((ch + c.ph) / PER_CR), 0.55, 0.8, "#2f5d2a", 1.8)) pousse(Math.sign(lat - c.lat) || 1, 7); } }
+    if (!v.joueur && crue > 0.6){ const d0 = ecartS(S.gue[0], s); if (d0 > -80 && d0 < 90) for (const c of S.crocs) if (etatCroc(c) && ecartS(c.s, s) > 2) obs.push({ s: c.s, lat: c.lat, r: 1.6 }); }
   }
   if (ev === "fury"){
-    for (const c of convoiSoop()){ const ds = ecartS(s, c.s);
-      if (Math.abs(ds) < (c.doof ? 5 : 3) && Math.abs(lat - c.lat) < (c.doof ? 2.8 : 2.3) && touche("cv" + c.g + c.k + ":" + Math.floor(ch / 2), 0.8, 0.4, "#ff5a1a", 1.6)) pousse(Math.sign(lat - c.lat) || 1, 8); }
-    for (const p of S.pads){ if (!(ecartS(p.s, sPrec) > 0 && ecartS(p.s, s) <= 0)) continue;
-      if (vertS()){ v.v = Math.max(v.v, Math.min(v.v + 4.5, vmaxSoop(v) * 1.12)); if (moi) v.rythmeS = { bon: true, t: ch }; } else { v.v *= 0.96; if (moi) v.rythmeS = { bon: false, t: ch }; } }
+    if (v._furyT0 == null || v._furyTour !== v.tour){ v._furyT0 = ch + 2; v._furyTour = v.tour; }
+    for (const c of convoiDe(v)){
+      if (Math.abs(c.rel) < (c.doof ? 5 : 3) && Math.abs(lat - c.lat) < (c.doof ? 2.8 : 2.3) && touche("cv" + c.k + ":" + Math.floor(ch / 2), 0.78, 0.5, "#ff5a1a", 1.8)) pousse(Math.sign(lat - c.lat) || 1, 9);
+      // le guitariste crache du feu vers l'arrière quand son camion est devant
+      if (c.doof && c.rel > 4 && c.rel < 26 && Math.abs(lat - c.lat) < 2.2 && Math.sin(ch * 3) > 0 && touche("feu:" + Math.floor(ch / 1.5), 0.88, 0.3, "#ff7a1a", 1.2)) v.brulS = ch; }
     for (const b of S.boomerangs){ const ds = ecartS(b.s, s); if (ds < -3 || ds > 100) continue; const st = etatBoom(b); if (!st) continue;
       if (!v.joueur && ds > 4) obs.push({ s: b.s, lat: st.lat, r: 1.3 });
-      if (Math.abs(ds) < 1.6 && Math.abs(lat - st.lat) < 1.4 && touche("bo" + Math.round(b.s) + ":" + st.cle, 1, 0.3, "#c8a050", 1.0)){ v.v = Math.max(0, v.v - 6); pousse(b.sens, 3); } }
+      if (Math.abs(ds) < 1.8 && Math.abs(lat - st.lat) < 1.5 && touche("bo" + Math.round(b.s) + ":" + st.cle, 1, 0.3, "#c8a050", 1.0)){ v.v = Math.max(0, v.v - 6 * kB); pousse(b.sens, 3); } }
   }
-  if (!v.joueur && obs.length && typeof planObstK === "function"){ const vise = v.viseSableK; planObstK(v, obs.sort((a, b) => ecartS(a.s, s) - ecartS(b.s, s)).map(o => Object.assign({}, o, { s: s + ecartS(o.s, s) }))); if (vise != null && v.viseSableK == null) v.viseSableK = vise; }
+  if (!v.joueur && obs.length && typeof planObstK === "function"){ const vise = v.viseSableK; planObstK(v, obs.sort((a, b) => ecartS(a.s, s) - ecartS(b.s, s)).map(o => Object.assign({}, o, { s: s + ecartS(o.s, s) }))); if (vise != null && v.viseSableK == null) v.viseSableK = vise;
+    if (v.capK != null) v.capK = Math.max(v.capK, vmaxSoop(v) * 0.78); }    // ils lèvent un peu le pied, sans piler
 }
 
 /* ───── Soopney : les maillages des événements (bâtis une fois) ───── */
@@ -10489,13 +10507,17 @@ function maillagesSoop(){
   const cyl = (m, x, y, z, r1, r2, h, n, c) => cylindreY(m, x, y, z, r1, r2, h, n, c);
   const bruns = [0.62, 0.40, 0.24], brunC = [0.80, 0.62, 0.44];
   const kangourou = (m, gants) => {
-    boite(m, 0, 0.95, -0.05, 0.62, 0.95, 0.85, bruns, 0); boite(m, 0, 0.62, 0.05, 0.52, 0.5, 0.7, brunC, 0);          // le corps, le ventre clair
-    boite(m, 0, 1.55, 0.25, 0.38, 0.42, 0.42, bruns, 0); boite(m, 0, 1.5, 0.55, 0.24, 0.22, 0.38, bruns, 0);          // la tête, le museau
-    boite(m, 0, 1.47, 0.74, 0.1, 0.08, 0.06, [0.1, 0.08, 0.06], 0);
-    for (const sx of [-1, 1]){ boite(m, sx * 0.12, 1.92, 0.18, 0.09, 0.38, 0.14, bruns, 0); boite(m, sx * 0.12, 1.62, 0.46, 0.06, 0.06, 0.03, [0.05, 0.05, 0.05], 0);
-      boite(m, sx * 0.22, 0.14, 0.12, 0.18, 0.2, 0.75, bruns, 0); boite(m, sx * 0.26, 1.08, 0.42, 0.1, 0.36, 0.12, bruns, 0);
-      if (gants) boite(m, sx * 0.28, 1.12, 0.62, 0.26, 0.26, 0.3, [0.85, 0.08, 0.08], 0); }
-    boite(m, 0, 0.42, -0.85, 0.2, 0.2, 1.3, bruns, 0); };
+    const roux = [0.66, 0.38, 0.22], roux2 = [0.58, 0.32, 0.18], creme = [0.90, 0.78, 0.62], noir = [0.06, 0.05, 0.05];
+    cyl(m, 0, 0.45, -0.05, 0.42, 0.26, 1.05, 9, roux); cyl(m, 0, 0.5, 0.12, 0.30, 0.18, 0.9, 8, creme);
+    cyl(m, 0, 1.45, 0.08, 0.20, 0.16, 0.25, 7, roux);
+    boite(m, 0, 1.78, 0.16, 0.34, 0.34, 0.42, roux, 0); boite(m, 0, 1.72, 0.44, 0.24, 0.24, 0.32, roux2, 0); boite(m, 0, 1.70, 0.61, 0.12, 0.1, 0.06, noir, 0);
+    for (const sx of [-1, 1]){
+      triangle(m, [sx * 0.08, 1.92, 0.1], [sx * 0.2, 1.92, 0.16], [sx * 0.16, 2.32, 0.08], roux2); triangle(m, [sx * 0.2, 1.92, 0.16], [sx * 0.08, 1.92, 0.1], [sx * 0.16, 2.32, 0.08], roux2);
+      boite(m, sx * 0.12, 1.84, 0.37, 0.07, 0.07, 0.04, noir, 0);
+      boite(m, sx * 0.3, 0.42, -0.02, 0.26, 0.6, 0.62, roux, 0); boite(m, sx * 0.24, 0.06, 0.32, 0.16, 0.12, 0.85, roux2, 0);
+      boite(m, sx * 0.2, 1.12, 0.34, 0.09, 0.36, 0.1, roux, sx * 0.2);
+      if (gants) boite(m, sx * 0.24, 1.08, 0.56, 0.28, 0.28, 0.32, [0.85, 0.08, 0.08], 0); }
+    for (let k = 0; k < 5; k++) boite(m, 0, 0.42 - k * 0.07, -0.45 - k * 0.28, 0.24 - k * 0.035, 0.22 - k * 0.03, 0.32, k % 2 ? roux : roux2, 0); };
   const voiturette = (m, c1, c2) => { boite(m, 0, 0.45, 0, 1.7, 0.45, 3.6, c1, 0); boite(m, 0, 0.95, -0.4, 1.5, 0.55, 1.8, c2, 0); boite(m, 0, 0.9, 1.2, 1.5, 0.3, 1.0, c1, 0);
     for (const [x, z] of [[-0.9, 1.2], [0.9, 1.2], [-0.9, -1.2], [0.9, -1.2]]) boite(m, x, 0.35, z, 0.35, 0.7, 0.7, [0.08, 0.08, 0.08], 0); };
   return (meshSo = { piste,
@@ -10504,18 +10526,29 @@ function maillagesSoop(){
       for (const [x, z] of [[-0.85, 0.9], [0.85, 0.9], [-0.85, -0.9], [0.85, -0.9]]) boite(m, x, 0.28, z, 0.3, 0.56, 0.56, [0.08, 0.08, 0.08], 0);
       boite(m, 0, 2.35, -0.6, 0.05, 1.5, 0.05, [0.4, 0.4, 0.4], 0); boite(m, 0.25, 2.95, -0.6, 0.5, 0.3, 0.02, [0.0, 0.47, 0.25], 0); }),
     // le road train : un gros camion rouge et trois remorques (le long de +z, l'avant en z = 0)
-    train: mk(m => { const rouge = [0.72, 0.12, 0.10], alu = [0.78, 0.78, 0.80], noir = [0.08, 0.08, 0.08];
-      boite(m, 0, 2.2, -2.2, 2.6, 2.8, 3.0, rouge, 0); boite(m, 0, 1.5, -0.2, 2.5, 1.4, 1.6, rouge, 0); boite(m, 0, 1.0, 0.65, 2.7, 1.2, 0.3, [0.85, 0.85, 0.88], 0);   // cabine, capot, pare-buffle
-      boite(m, 0, 2.9, -0.72, 2.3, 1.0, 0.05, [0.2, 0.3, 0.4], 0); for (const sx of [-1, 1]) boite(m, sx * 1.1, 3.8, -3.4, 0.2, 2.4, 0.2, [0.75, 0.75, 0.78], 0);
-      for (let k = 0; k < 3; k++){ const z0 = -5.6 - k * 16; boite(m, 0, 2.5, z0 - 6.5, 2.6, 3.3, 13, k === 1 ? [0.62, 0.42, 0.22] : alu, 0); boite(m, 0, 0.9, z0 - 6.5, 2.2, 0.3, 13, noir, 0);
-        for (const zz of [z0 - 2, z0 - 3.4, z0 - 10, z0 - 11.4]) for (const sx of [-1, 1]) boite(m, sx * 1.15, 0.55, zz, 0.4, 1.1, 1.1, noir, 0); }
-      for (const zz of [-1.2, -3.2]) for (const sx of [-1, 1]) boite(m, sx * 1.2, 0.6, zz, 0.45, 1.2, 1.2, noir, 0); }),
-    koala: mk(m => { const g = [0.56, 0.56, 0.58]; boite(m, 0, 0.45, 0, 0.75, 0.8, 0.6, g, 0); boite(m, 0, 1.05, 0.05, 0.62, 0.55, 0.55, g, 0);
-      for (const sx of [-1, 1]){ boite(m, sx * 0.38, 1.3, 0.05, 0.3, 0.3, 0.12, [0.80, 0.78, 0.78], 0); boite(m, sx * 0.13, 1.12, 0.33, 0.07, 0.07, 0.02, [0, 0, 0], 0); }
-      boite(m, 0, 0.98, 0.34, 0.2, 0.24, 0.12, [0.12, 0.12, 0.14], 0); boite(m, 0, 0.55, 0.32, 0.5, 0.5, 0.08, [0.86, 0.84, 0.80], 0); }),
-    emu: mk(m => { const b = [0.36, 0.28, 0.20]; boite(m, 0, 1.25, 0, 0.7, 0.75, 1.05, b, 0); boite(m, 0, 1.3, -0.55, 0.5, 0.5, 0.3, b, 0);
-      boite(m, 0, 1.85, 0.42, 0.14, 0.9, 0.14, [0.45, 0.48, 0.62], 0); boite(m, 0, 2.32, 0.52, 0.2, 0.2, 0.34, b, 0); boite(m, 0, 2.3, 0.75, 0.08, 0.06, 0.16, [0.2, 0.2, 0.2], 0);
-      for (const sx of [-1, 1]) boite(m, sx * 0.16, 0.45, 0.05, 0.08, 0.9, 0.08, [0.45, 0.40, 0.30], 0); }),
+    train: mk(m => { const rouge = [0.74, 0.10, 0.08], blanc = [0.94, 0.94, 0.92], chrome = [0.86, 0.87, 0.90], noir = [0.07, 0.07, 0.08];
+      boite(m, 0, 1.55, 0.2, 2.3, 1.3, 3.0, rouge, 0); boite(m, 0, 1.25, 1.75, 2.1, 1.0, 0.2, chrome, 0); boite(m, 0, 1.2, 1.86, 1.6, 0.8, 0.05, [0.2, 0.2, 0.22], 0);
+      boite(m, 0, 0.95, 2.05, 2.9, 1.1, 0.35, chrome, 0); for (const sx of [-1, 1]) boite(m, sx * 0.85, 1.45, 1.9, 0.4, 0.25, 0.05, [1.6, 1.5, 1.2], 0);
+      boite(m, 0, 2.5, -2.4, 2.6, 2.9, 2.6, rouge, 0); boite(m, 0, 2.25, -2.4, 2.62, 0.35, 2.62, blanc, 0); boite(m, 0, 3.0, -1.08, 2.3, 0.9, 0.05, [0.18, 0.26, 0.34], 0);
+      boite(m, 0, 3.55, -1.0, 2.5, 0.18, 0.5, rouge, 0); boite(m, 0, 4.05, -3.2, 2.5, 0.25, 1.2, blanc, 0);
+      for (const sx of [-1, 1]){ cyl(m, sx * 1.2, 1.0, -1.25, 0.13, 0.12, 3.6, 7, chrome); boite(m, sx * 1.4, 2.6, -1.05, 0.12, 0.45, 0.3, chrome, 0); }
+      for (let k = 0; k < 3; k++){ const z0 = -4.4 - k * 16.2, c = [[0.80, 0.80, 0.82], [0.90, 0.55, 0.10], [0.20, 0.36, 0.62]][k];
+        boite(m, 0, 2.55, z0 - 6.5, 2.6, 3.3, 13, c, 0); boite(m, 0, 2.2, z0 - 6.5, 2.62, 0.4, 13.02, k === 1 ? blanc : rouge, 0); boite(m, 0, 0.85, z0 - 6.5, 2.0, 0.35, 13, noir, 0);
+        for (const zz of [z0 - 1.6, z0 - 2.9, z0 - 10.2, z0 - 11.5]) for (const sx of [-1, 1]) boite(m, sx * 1.12, 0.55, zz, 0.42, 1.1, 1.1, noir, 0);
+        for (const sx of [-1, 1]) boite(m, sx * 1.31, 0.9, z0 - 12.8, 0.04, 0.7, 0.5, noir, 0); boite(m, 0, 1.3, z0 - 13.02, 2.4, 0.15, 0.05, [1.8, 0.4, 0.1], 0); }
+      for (const zz of [-1.6, -3.1]) for (const sx of [-1, 1]) boite(m, sx * 1.2, 0.6, zz, 0.45, 1.2, 1.2, noir, 0); boite(m, 0, 0.6, 1.4, 2.4, 0.2, 0.6, noir, 0); }),
+    koala: mk(m => { const g = [0.58, 0.58, 0.60], gc = [0.86, 0.85, 0.82];
+      cyl(m, 0, 0, 0, 0.42, 0.34, 0.75, 10, g); cyl(m, 0, 0.1, 0.12, 0.28, 0.22, 0.55, 8, gc);
+      cyl(m, 0, 0.72, 0.04, 0.36, 0.32, 0.5, 10, g); cyl(m, 0, 1.22, 0.04, 0.32, 0.05, 0.12, 10, g);
+      for (const sx of [-1, 1]){ cyl(m, sx * 0.36, 1.05, 0.0, 0.2, 0.2, 0.08, 9, gc); cyl(m, sx * 0.36, 1.0, 0.0, 0.16, 0.16, 0.12, 9, g);
+        boite(m, sx * 0.13, 1.0, 0.33, 0.07, 0.07, 0.03, [0, 0, 0], 0); boite(m, sx * 0.3, 0.45, 0.28, 0.12, 0.38, 0.14, g, sx * 0.3); }
+      boite(m, 0, 0.88, 0.37, 0.16, 0.2, 0.1, [0.10, 0.10, 0.12], 0);
+      boite(m, 0, 0.62, 0.48, 0.06, 0.06, 0.9, [0.45, 0.32, 0.2], 1.4); for (let k = 0; k < 6; k++) boite(m, -0.3 + k * 0.12, 0.66 + (k % 2) * 0.08, 0.5, 0.1, 0.05, 0.22, [0.32, 0.48, 0.30], k); }),
+    emu: mk(m => { const b = [0.36, 0.28, 0.20], b2 = [0.30, 0.23, 0.16];
+      for (let k = 0; k < 5; k++) cyl(m, 0, 0.85 + k * 0.17, -0.1 + k * 0.02, [0.32, 0.48, 0.52, 0.44, 0.26][k], [0.48, 0.52, 0.44, 0.26, 0.1][k], 0.17, 9, k % 2 ? b : b2);
+      boite(m, 0, 1.25, -0.55, 0.55, 0.45, 0.35, b2, 0);
+      cyl(m, 0, 1.55, 0.32, 0.09, 0.07, 0.75, 6, [0.45, 0.50, 0.66]); boite(m, 0, 2.32, 0.4, 0.18, 0.2, 0.32, b, 0); boite(m, 0, 2.3, 0.62, 0.07, 0.06, 0.16, [0.2, 0.2, 0.2], 0);
+      for (const sx of [-1, 1]){ boite(m, sx * 0.16, 0.42, 0.05, 0.08, 0.85, 0.08, [0.45, 0.40, 0.30], 0); boite(m, sx * 0.16, 0.03, 0.15, 0.14, 0.05, 0.3, [0.4, 0.35, 0.28], 0); } }),
     lapin: mk(m => { const b = [0.58, 0.48, 0.38]; boite(m, 0, 0.18, 0, 0.26, 0.26, 0.42, b, 0); boite(m, 0, 0.32, 0.2, 0.2, 0.2, 0.2, b, 0);
       for (const sx of [-1, 1]) boite(m, sx * 0.05, 0.52, 0.18, 0.05, 0.26, 0.06, b, 0); boite(m, 0, 0.22, -0.22, 0.1, 0.1, 0.08, [0.95, 0.95, 0.95], 0); }),
     croc: mk(m => { const v = [0.24, 0.36, 0.18]; boite(m, 0, 0.18, -1.0, 1.0, 0.36, 2.4, v, 0); boite(m, 0, 0.12, -2.8, 0.5, 0.24, 1.6, v, 0); boite(m, 0, 0.12, 0.6, 0.7, 0.22, 1.0, [0.70, 0.66, 0.46], 0);
@@ -10573,6 +10606,13 @@ function maillagesSoop(){
     lapinsSol: (() => { const m = creerMaillage(); let g2 = 77; const al = () => (g2 = (g2 * 16807) % 2147483647) / 2147483647;
       for (let s = S.lapins[0]; s < S.lapins[1]; s += 1.3){ const p = auPoint(piste, s), l = (al() * 2 - 1) * (D + 2), x = p.x + p.nx * l, z = p.z + p.nz * l, b = [0.55 + al() * 0.1, 0.45 + al() * 0.08, 0.36];
         boite(m, x, p.y + 0.15, z, 0.26, 0.26, 0.4, b, al() * 6); boite(m, x + 0.1, p.y + 0.42, z, 0.05, 0.24, 0.06, b, 0); } return televerser(m); })(),
+    poteau: mk(m => { boite(m, 0, 1.6, 0, 0.16, 3.2, 0.16, [0.6, 0.6, 0.62], 0); }),
+    cadre: mk(m => { const j = [0.98, 0.80, 0.05], n = [0.05, 0.05, 0.05]; boite(m, 0, 0, 0, 2.4, 2.4, 0.08, j, 0);
+      for (const [x, y, w, h] of [[0, 1.12, 2.4, 0.16], [0, -1.12, 2.4, 0.16], [1.12, 0, 0.16, 2.4], [-1.12, 0, 0.16, 2.4]]) boite(m, x, y, 0.06, w, h, 0.06, n, 0);
+      boite(m, 0, 0.2, 0.07, 0.24, 1.0, 0.05, n, 0); triangle(m, [-0.42, 0.62, 0.1], [0.42, 0.62, 0.1], [0, 0.95, 0.1], n); triangle(m, [0.42, 0.62, 0.1], [-0.42, 0.62, 0.1], [0, 0.95, 0.1], n);
+      boite(m, 0, -0.6, 0.07, 0.9, 0.18, 0.05, n, 0); }),
+    portique: mk(m => { const g = [0.30, 0.32, 0.34]; for (const sx of [-1, 1]) boite(m, sx * (DEMI_PISTE + 1.6), 3.4, 0, 0.5, 6.8, 0.5, g, 0); boite(m, 0, 6.9, 0, 2 * DEMI_PISTE + 3.7, 0.6, 0.6, g, 0); boite(m, 0, 6.4, 0, 5.4, 1.9, 0.5, [0.08, 0.08, 0.09], 0); }),
+    feu: mk(m => { boite(m, 0, 0, 0.3, 1.2, 1.2, 0.12, [1, 1, 1], 0); }),
     barriere: mk(m => { boite(m, 0, 0, 0, 0.25, 0.25, 1, [1, 1, 1], 0); }),
     rampe: mk(m => { boite(m, 0, 0, 0, 1, 0.3, 1, [0.30, 0.32, 0.30], 0); }),
     tube: (() => { const m = creerMaillage(); for (let s = S.tunnel[0]; s <= S.tunnel[1]; s += 10){ const p = auPoint(piste, s), R = D + 3, n = 14;
@@ -10597,7 +10637,9 @@ function dessinerSoop(){
   // le kangourou boxeur, dans son kart jaune (les gants cognent quand on le double)
   { const sb = sBoxeur(ch); if (pres(sb, 600)) poser(M.boxeur, sb, latBoxeur(ch), 0, null, 1, [1, 1, 1], m4RotZ(0.05 * Math.sin(t * 9))); }
   // le ferry : la passerelle se relève, la barrière se baisse (feux rouges)
-  if (pres(S.ferry.s0, 500)){ const f = ferryFerme(), ang = f >= 0 ? Math.min(1, f * 4, (1 - f) * 4) : 0;
+  if (pres(S.ferry.s0, 600)){ const f = ferryFerme(), ang = f >= 0 ? Math.min(1, f * 4, (1 - f) * 4) : 0, tf = ((ch % PER_FE) + PER_FE) % PER_FE, orange = f < 0 && tf > PER_FE - FERME_FE - 2;
+    { const [x, y, z, p] = enP(S.ferry.s0 - 8, 0, 0), a2 = Math.atan2(-p.tx, -p.tz); tracer(M.portique, m4Mul(m4Translation(x, y, z), m4RotY(a2)), [1, 1, 1]);
+      for (const [k, on, c] of [[-1, f < 0 && !orange, [0.2, 2.2, 0.4]], [0, orange, [2.4, 1.4, 0.1]], [1, f >= 0, [2.4, 0.15, 0.1]]]) tracer(M.feu, m4Mul(m4Translation(x + p.nx * k * 1.6, y + 6.4, z + p.nz * k * 1.6), m4RotY(a2)), on ? c : [0.18, 0.18, 0.18], on ? 1 : undefined); }
     for (const sg of [-1, 1]){ const [x, y, z, p] = enP(S.ferry.s0 - 3, sg * (D + 1.5), 1.0);
       tracer(M.barriere, m4Mul(m4Mul(m4Mul(m4Translation(x, y, z), m4RotY(devant(p))), m4RotX(0)), m4Mul(m4RotZ(sg * (1 - ang) * 1.45), m4Mul(m4Translation(-sg * D * 0.5, 0, 0), m4Echelle(D * 4, 1, 0.25)))), ang > 0.05 ? [1.2, 0.2, 0.2] : [1, 1, 1]);
       const [x2, y2, z2] = enP(S.ferry.s0 - 3, sg * (D + 1.5), 2.4); tracer(M.mousse, m4Mul(m4Translation(x2, y2, z2), m4Echelle(0.45, 0.5, 0.45)), f >= 0 && Math.sin(t * 12) > 0 ? [2.2, 0.2, 0.1] : [0.35, 0.1, 0.1], 1); }
@@ -10612,52 +10654,61 @@ function dessinerSoop(){
     poser(M.requin, sq, lq, 3.0, ev === "gold" && ph < 0.6 ? travers(-cote) : null, 1); }
   if (!ev) return;
   if (ev === "outback"){
-    for (const k of S.kangs){ if (!pres(k.s, 350)) continue; const st = etatKang(k); if (!st) continue; poser(M.kang, k.s, st.lat, st.h, travers(k.sens), 1.1, [1, 1, 1], m4RotX(-0.12 + st.b * 0.24)); }
-    const tr = etatTrain(); if (tr && pres(tr.tete, 600)) poser(M.train, tr.tete, tr.lat, 0, null);
+    for (const k of S.kangs){ if (!pres(k.s, 350)) continue; const st = etatKang(k); if (!st) continue;
+      // celui qu'on vient de percuter : il est projeté et retombe sur le côté
+      const pris = J.kangS && Math.abs(J.kangS.s - k.s) < 1 && ch - J.kangS.t < 1.4, a = pris ? ch - J.kangS.t : 0;
+      if (pris) poser(M.kang, k.s + a * 9, J.kangS.lat + Math.sign(J.kangS.lat - (J.lat || 0) || 1) * a * 6, 2.5 * Math.sin(Math.min(1, a / 1.4) * Math.PI), () => t * 9, 1.25, [1, 1, 1], m4RotX(a * 6));
+      else poser(M.kang, k.s, st.lat, st.h, travers(k.sens), 1.25, [1, 1, 1], m4RotX(-0.12 + st.b * 0.24)); }
+    const tr = etatTrain(); if (tr && pres(tr.tete, 700)) poser(M.train, tr.tete, tr.lat, Math.abs(Math.sin(t * 7)) * 0.04, null);
     if (S.mirage && pres(S.mirage.s0, 500)) tracer(M.mirage, m4Mul(m4Translation(0, Math.sin(t * 3) * 0.04, 0), m4Identite()), [1.05 + 0.05 * Math.sin(t * 5), 1.05, 1.08]);
   }
   if (ev === "gold"){
-    for (let k = 0; k < S.vagues.length; k++){ const w = S.vagues[k]; if (!pres(w.s, 350)) continue; const st = etatVague(w); if (!st) continue;
+    for (let k = 0; k < S.vagues.length; k++){ const w = S.vagues[k]; if (!pres(w.s, 350)) continue; const st = etatVague(w); if (!st) continue; const r = rampeS(w.s, S.gold[0], S.gold[1]); if (r < 0.2) continue;
       tracer(M.flaques[k], m4Identite(), [1, 1, 1]);
       if (st.ph === "deferle"){ const front = S.mer * (D + 8 - (2 * D + 8) * st.u); for (let d = -18; d <= 18; d += 3) poser(M.mousse, w.s + d, front + Math.sin(d) * 0.6, -0.05, null, 1, [1, 1, 1], m4Echelle(2.2, 0.35 + 0.15 * Math.sin(t * 6 + d), 3.1)); } }
     for (const c of S.cadeaux){ if (!pres(c.s, 300) || (J._chocS && J._chocS["cad" + c.id + ":" + J.tour])) continue;
-      poser(M.cadeau, c.s, c.lat, 0.2 + Math.abs(Math.sin(t * 2 + c.id)) * 0.3, () => t + c.id, 1, [[0.9, 0.15, 0.15], [0.15, 0.55, 0.9], [0.2, 0.75, 0.3]][c.id % 3]); }
-    // le Père Noël fait du surf le long de la plage
+      poser(M.cadeau, c.s, c.lat, 0.2 + Math.abs(Math.sin(t * 2 + c.id)) * 0.3, () => t + c.id, 1.2, [[0.9, 0.15, 0.15], [0.15, 0.55, 0.9], [0.2, 0.75, 0.3]][c.id % 3]); }
     { const s = S.gold[0] + ((t * 30) % (S.gold[1] - S.gold[0])), yM = decor && decor.soopD ? decor.soopD.yMer : -5; if (pres(s, 600)) poser(M.noel, s, S.mer * (D + 70), yM - auPoint(piste, modS(s)).y + 0.1 + Math.sin(t * 2) * 0.2, null, 2.6, [1, 1, 1], m4RotZ(Math.sin(t * 1.3) * 0.15)); }
   }
   if (ev === "feu"){
-    // les flammes le long du bush, des deux côtés
-    for (let s = S.bush[0]; s < S.bush[1]; s += 14){ if (!pres(s, 260)) continue; for (const sg of [-1, 1]){ const k = Math.round(s / 14) + (sg > 0 ? 3 : 0), e = 1 + 0.35 * Math.sin(t * 7 + k);
-      poser(M.flamme, s + (k % 3) * 3, sg * (D + 6 + (k % 4) * 2.5), -0.3, () => t * 0.5 + k, 1, [1.6, 1.3, 1], m4Echelle(1.2, e * (1.2 + (k % 3) * 0.4), 1.2)); } }
-    for (const e of S.braises){ if (!pres(e.s, 260)) continue; const st = etatBraise(e); if (!st) continue; const [x, y, z] = enP(e.s, e.lat, 0.08);
+    // les flammes du bush : de plus en plus nombreuses et hautes à mesure qu'on s'enfonce dans le bush
+    for (let s = S.bush[0]; s < S.bush[1]; s += 12){ if (!pres(s, 280)) continue; const r = rampeS(s, S.bush[0], S.bush[1]); if (r < 0.05) continue;
+      for (const sg of [-1, 1]){ const k = Math.round(s / 12) + (sg > 0 ? 3 : 0); if (hashS(k, 3) > 0.3 + 0.7 * r) continue; const e = (0.5 + 0.8 * r) * (1 + 0.35 * Math.sin(t * 7 + k));
+        poser(M.flamme, s + (k % 3) * 3, sg * (D + 6 + (k % 4) * 2.5), -0.3, () => t * 0.5 + k, 1, [1.6, 1.3, 1], m4Echelle(1.2, e * (1.2 + (k % 3) * 0.4), 1.2)); } }
+    for (const e of S.braises){ if (!pres(e.s, 260) || rampeS(e.s, S.bush[0], S.bush[1]) < 0.3) continue; const st = etatBraise(e); if (!st) continue; const [x, y, z] = enP(e.s, e.lat, 0.08);
       if (st.ph === "avert"){ tracer(M.cible, m4Mul(m4Translation(x, y, z), m4Echelle(e.r * (0.5 + 0.5 * st.u), 1, e.r * (0.5 + 0.5 * st.u))), [1, 1, 1], 0.6 + 0.4 * Math.abs(Math.sin(t * 14)));
         tracer(M.anneau, m4Mul(m4Translation(x, y + 0.02, z), m4Echelle(e.r + 1, 1, e.r + 1)), [1, 1, 1], 1); tracer(M.braise, m4Mul(m4Translation(x, y + 12 * (1 - st.u), z), m4RotY(t * 5)), [1.5, 1.2, 1], 1); }
       else if (st.ph === "frappe") tracer(M.flamme, m4Mul(m4Translation(x, y, z), m4Echelle(1.6, 1.0 + st.u, 1.6)), [2, 1.4, 1], 1);
       else tracer(M.cible, m4Mul(m4Translation(x, y, z), m4Echelle(e.r * 0.8, 1, e.r * 0.8)), [0.25, 0.18, 0.15]); }
     for (const k of S.koalas){ if (!pres(k.s, 300)) continue; const st = etatKoala(k); if (!st) continue;
       const h = st.ph === "chute" ? 9 * (1 - st.u * st.u) : st.ph === "remonte" ? 6 * st.u : 0;
-      if (st.ph === "chute"){ const [x, y, z] = enP(k.s, k.lat, 0.07); tracer(M.cible, m4Mul(m4Translation(x, y, z), m4Echelle(0.6 + st.u, 1, 0.6 + st.u)), [0.2, 0.2, 0.2]); }
+      if (st.ph === "chute"){ const [x, y, z] = enP(k.s, k.lat, 0.07); tracer(M.cible, m4Mul(m4Translation(x, y, z), m4Echelle(0.8 + st.u * 1.2, 1, 0.8 + st.u * 1.2)), [0.15, 0.15, 0.15]); }
       poser(M.koala, k.s, k.lat, h, null, 2.4, [1, 1, 1], m4RotY(Math.PI)); }
     for (const a of S.araignees){ if (!pres(a.s, 300)) continue; const st = etatAraignee(a); poser(M.araignee, a.s, st.lat, st.h, null, 1.7); }
-    { const w = etatWilly(); if (pres(w.s, 500)) poser(M.tornade, w.s, w.lat, -0.5, () => t * 4, 1); }
+    for (const w of etatsWilly()) if (pres(w.s, 500)) poser(M.tornade, w.s, w.lat, -0.5, () => t * 4, 1.3);
   }
   if (ev === "downunder"){
-    for (let k = 0; k < 14; k++){ const e = etatEmu(k); if (!pres(e.s, 300)) continue; poser(M.emu, e.s, e.lat, Math.abs(Math.sin(t * 9 + k)) * 0.15, null, 1.5); }
-    if (pres((S.lapins[0] + S.lapins[1]) / 2, 600)) tracer(M.lapinsSol, m4Translation(0, Math.abs(Math.sin(t * 7)) * 0.12, 0), [1, 1, 1]);
-    for (let k = 0; k < 24; k++){ const s = S.lapins[0] + ((k * 19 + t * 6) % (S.lapins[1] - S.lapins[0])), lat = ((k * 7) % 11 - 5) / 5 * (D + 1); if (!pres(s, 200)) continue;
-      poser(M.lapin, s, lat, Math.abs(Math.sin(t * 8 + k)) * 0.5, travers(k % 2 ? 1 : -1), 1.3); }
-    if (pres((S.gue[0] + S.gue[1]) / 2, 600)){ tracer(M.gue, m4Translation(0, Math.sin(t * 2) * 0.03, 0), [1, 1, 1]);
-      for (const c of S.crocs){ const st = etatCroc(c); if (!st) continue; const h = st.ph === "yeux" ? -0.15 + 0.15 * Math.min(1, st.u * 3) : 0.15;
+    // avant le monde à l'envers : des cadres jaunes dont la flèche tourne de plus en plus (on devine quand ça va basculer)
+    { const d0 = ecartS(S.flip[0], sJ); if (d0 > -40 && d0 < 520) for (let k = 0; k < 7; k++){ const s = S.flip[0] - 380 + k * 60, sg = k % 2 ? 1 : -1;
+        const u = Math.max(0, Math.min(1, (sJ - (S.flip[0] - 420)) / 420)), ang = Math.PI * Math.min(1, u * (0.4 + k * 0.1)) + Math.sin(t * (2 + k)) * 0.05;
+        const [x, y, z, p] = enP(s, sg * (D + ACCOTEMENT + 3), 0); if (!proche(x, z, 600)) continue; const a = Math.atan2(-p.tx, -p.tz);
+        tracer(M.poteau, m4Mul(m4Translation(x, y, z), m4RotY(a)), [1, 1, 1]);
+        tracer(M.cadre, m4Mul(m4Mul(m4Translation(x, y + 3.2, z), m4RotY(a)), m4RotZ(ang)), [1, 1, 1], 0.9); } }
+    for (let k = 0; k < 16; k++){ const e = etatEmu(k), r = rampeS(e.s, S.emus[0], S.emus[1], 150, 100); if (!pres(e.s, 300) || r < 0.3) continue; poser(M.emu, e.s, e.lat, Math.abs(Math.sin(t * 9 + k)) * 0.15, null, 1.6); }
+    { const r = rampeS(sJ, S.lapins[0] - 150, S.lapins[1]), n = Math.round(60 * Math.max(0.15, r));
+      for (let k = 0; k < n; k++){ const s = S.lapins[0] + ((k * 11.3 + t * 5) % (S.lapins[1] - S.lapins[0])), lat = (((k * 7) % 13) / 6 - 1) * (D + 1); if (!pres(s, 160)) continue;
+        poser(M.lapin, s, lat, Math.abs(Math.sin(t * 8 + k)) * 0.5, travers(k % 2 ? 1 : -1), 1.4); } }
+    const crue = crueGue(sJ, ev);
+    if (crue > 0.02 && pres((S.gue[0] + S.gue[1]) / 2, 700)){ tracer(M.gue, m4Translation(0, -0.5 + 0.5 * crue + Math.sin(t * 2) * 0.03, 0), [1, 1, 1]);
+      for (const c of S.crocs){ const st = etatCroc(c); if (!st || crue < 0.6) continue; const h = st.ph === "yeux" ? -0.15 + 0.15 * Math.min(1, st.u * 3) : 0.15;
         poser(M.croc, c.s, c.lat, h, travers(c.lat > 0 ? -1 : 1), 1.6);
         poser(M.machoire, c.s, c.lat, h + 0.4, travers(c.lat > 0 ? -1 : 1), 1.6, [1, 1, 1], m4RotX(st.ph === "claque" ? -0.9 * Math.sin(st.u * Math.PI) : -0.15)); } }
   }
   if (ev === "fury"){
-    for (const c of convoiSoop()){ if (!pres(c.s, 500)) continue;
+    for (const c of convoiDe(J)){ if (c.rel < -260) continue;
       poser(c.doof ? M.doof : c.k % 2 ? M.convoi2 : M.convoi, c.s, c.lat, Math.abs(Math.sin(t * 11 + c.k)) * 0.08, null, 1);
-      if (c.doof){ const fl = 0.6 + 0.6 * Math.abs(Math.sin(t * 5)); poser(M.flamme, c.s + 4.6, c.lat + 0.7, 4.0, null, 1, [2, 1.4, 1], m4Mul(m4RotX(1.2), m4Echelle(0.6, fl * 1.6, 0.6))); } }
-    const vert = vertS();
-    for (const p of S.pads){ if (!pres(p.s, 300)) continue; const [x, y, z, q] = enP(p.s, 0, 0.07);
-      tracer(M.pad, m4Mul(m4Mul(m4Translation(x, y, z), m4RotY(devant(q))), m4Echelle(D, 1, 2.2)), vert ? [0.2, 1.6, 0.4] : [1.3, 0.15, 0.1], 1); }
+      // la poussière qu'il soulève, et le jet de feu du guitariste vers l'arrière
+      if (c.doof && Math.sin(ch * 3) > 0){ const fl = 0.8 + 0.5 * Math.abs(Math.sin(t * 9)); poser(M.flamme, c.s - 6, c.lat, 2.2, null, 1, [2, 1.4, 1], m4Mul(m4RotX(-1.5), m4Echelle(1.0, fl * 5, 1.0))); } }
     for (const b of S.boomerangs){ if (!pres(b.s, 300)) continue; const st = etatBoom(b); if (!st) continue; poser(M.boomerang, b.s, st.lat, 1.1, () => t * 18, 2.4); }
   }
 }
@@ -10669,23 +10720,25 @@ function dessinerEvenementsSoop(ctx2, W, H, E){
   const forcer = (typeof window !== "undefined" && window.ESSAI_SOOP) || {}, ev = forcer.ev !== undefined ? forcer.ev : evSoop(J.tour), S = sitesSoop(), ch = jeu.chrono, t = performance.now() / 1000, sJ = modS(J.s);
   const enCourse = /course|pause/.test(jeu.phase);
   // Down Under : sur une portion du 4ᵉ tour, le monde se retourne (le tableau de bord, lui, reste à l'endroit)
-  { const cible = (ev === "downunder" && enCourse && dansS(sJ, S.flip[0], S.flip[1])) || forcer.flip ? 1 : 0, now = performance.now();
-    const dt = Math.min(0.1, (now - (J._flipT || now)) / 1000); J._flipT = now; J._flip = (J._flip || 0) + Math.max(-dt * 1.4, Math.min(dt * 1.4, cible - (J._flip || 0)));
-    const k = J._flip * J._flip * (3 - 2 * J._flip), tf = k > 0.001 ? "rotate(" + (180 * k).toFixed(1) + "deg)" : "";
+  { const dedans = (ev === "downunder" && enCourse && dansS(sJ, S.flip[0], S.flip[1])) || forcer.flip, avant = ev === "downunder" && enCourse ? Math.max(0, Math.min(1, 1 - ecartS(S.flip[0], sJ) / 420)) * (ecartS(S.flip[0], sJ) > 0 ? 1 : 0) : 0;
+    const cible = dedans ? 1 : avant * 0.09, now = performance.now();      // en approchant : jusqu'à 16°, qui oscillent de plus en plus
+    const dt = Math.min(0.1, (now - (J._flipT || now)) / 1000); J._flipT = now; J._flip = (J._flip || 0) + Math.max(-dt * 0.9, Math.min(dt * 0.9, cible - (J._flip || 0)));
+    const k = J._flip * J._flip * (3 - 2 * J._flip), oscille = avant > 0 && !dedans ? Math.sin(t * (2 + 4 * avant)) * 5 * avant : 0, ang = 180 * (J._flip < 0.1 ? J._flip : k) + oscille;
+    const tf = Math.abs(ang) > 0.1 ? "rotate(" + ang.toFixed(1) + "deg)" : "";
     if (toile.style.transform !== tf) toile.style.transform = tf;
   }
   // l'air qui tremble au-dessus de l'Outback (1er tour) : des bandes de chaleur à l'horizon
   if (ev === "outback" && dansS(sJ, S.out[0], S.out[1])){ ctx2.save(); for (let k = 0; k < 7; k++){ const y = H * (0.36 + k * 0.022) + Math.sin(t * 3 + k) * 3 * E; ctx2.fillStyle = `rgba(255,230,200,${0.10 + 0.05 * Math.sin(t * 5 + k * 2)})`; ctx2.fillRect(0, y, W, 5 * E); } ctx2.restore(); }
   // la fumée du bush en feu, et les braises qui volent
-  if (ev === "feu" && dansS(sJ, S.bush[0] - 60, S.bush[1] + 60)){ ctx2.save(); ctx2.fillStyle = "rgba(70,48,34,0.22)"; ctx2.fillRect(0, 0, W, H);
-    for (let k = 0; k < 40; k++){ const a = (k * 0.6180339) % 1, b = (k * 0.381966 + t * (0.2 + a * 0.3)) % 1; ctx2.fillStyle = `rgba(255,${120 + (k % 5) * 25},40,${0.5 + 0.5 * Math.sin(t * 6 + k)})`;
-      ctx2.fillRect(a * W + Math.sin(t * 2 + k) * 30 * E, H * (1 - b), 3 * E, 3 * E); } ctx2.restore(); }
+  { const r = ev === "feu" ? rampeS(sJ, S.bush[0] - 60, S.bush[1] + 60, 300, 200) : 0; if (r > 0){ ctx2.save(); ctx2.fillStyle = `rgba(70,48,34,${0.26 * r})`; ctx2.fillRect(0, 0, W, H);
+    for (let k = 0; k < Math.round(45 * r); k++){ const a = (k * 0.6180339) % 1, b = (k * 0.381966 + t * (0.2 + a * 0.3)) % 1; ctx2.fillStyle = `rgba(255,${120 + (k % 5) * 25},40,${0.5 + 0.5 * Math.sin(t * 6 + k)})`;
+      ctx2.fillRect(a * W + Math.sin(t * 2 + k) * 30 * E, H * (1 - b), 3 * E, 3 * E); } ctx2.restore(); } }
   // Noël en été : la fausse neige sur la Gold Coast
-  if (ev === "gold" && dansS(sJ, S.gold[0], S.gold[1])){ ctx2.save(); ctx2.fillStyle = "rgba(255,255,255,0.85)";
-    for (let k = 0; k < 70; k++){ const a = (k * 0.6180339) % 1, b = (k * 0.7548 + t * (0.08 + a * 0.08)) % 1; ctx2.beginPath(); ctx2.arc(a * W + Math.sin(t + k) * 20 * E, b * H, (1.5 + (k % 3)) * E, 0, 6.283); ctx2.fill(); } ctx2.restore(); }
+  { const r = ev === "gold" ? rampeS(sJ, S.gold[0], S.gold[1], 300, 200) : 0; if (r > 0){ ctx2.save(); ctx2.fillStyle = "rgba(255,255,255,0.85)";
+    for (let k = 0; k < Math.round(75 * r); k++){ const a = (k * 0.6180339) % 1, b = (k * 0.7548 + t * (0.08 + a * 0.08)) % 1; ctx2.beginPath(); ctx2.arc(a * W + Math.sin(t + k) * 20 * E, b * H, (1.5 + (k % 3)) * E, 0, 6.283); ctx2.fill(); } ctx2.restore(); } }
   // sous l'eau, dans le tunnel du récif : bleu, et des bulles
-  if (dansS(sJ, S.tunnel[0] + 10, S.tunnel[1] - 5)){ ctx2.save(); ctx2.fillStyle = "rgba(20,110,170,0.20)"; ctx2.fillRect(0, 0, W, H); ctx2.strokeStyle = "rgba(220,245,255,0.6)"; ctx2.lineWidth = 1.5 * E;
-    for (let k = 0; k < 18; k++){ const a = (k * 0.6180339) % 1, b = 1 - ((k * 0.3819 + t * 0.25) % 1); ctx2.beginPath(); ctx2.arc(a * W, b * H, (3 + (k % 4) * 2) * E, 0, 6.283); ctx2.stroke(); } ctx2.restore(); }
+  { const r = rampeS(sJ, S.tunnel[0] - 30, S.tunnel[1] + 20, 60, 50); if (r > 0){ ctx2.save(); ctx2.fillStyle = `rgba(20,110,170,${0.24 * r})`; ctx2.fillRect(0, 0, W, H); ctx2.strokeStyle = `rgba(220,245,255,${0.6 * r})`; ctx2.lineWidth = 1.5 * E;
+    for (let k = 0; k < 18; k++){ const a = (k * 0.6180339) % 1, b = 1 - ((k * 0.3819 + t * 0.25) % 1); ctx2.beginPath(); ctx2.arc(a * W, b * H, (3 + (k % 4) * 2) * E, 0, 6.283); ctx2.stroke(); } ctx2.restore(); } }
   // l'araignée t'a envoyé sa toile sur l'écran
   if (J.toileS != null && ch - J.toileS < 4.5 && ch >= J.toileS){ const a = Math.min(1, (4.5 - (ch - J.toileS)) / 1.2), cx = W * 0.45, cy = H * 0.4, R = Math.max(W, H) * 0.75;
     ctx2.save(); ctx2.globalAlpha = 0.85 * a; ctx2.strokeStyle = "#f4f4f4"; ctx2.lineWidth = 2 * E; ctx2.fillStyle = "rgba(235,235,235,0.18)"; ctx2.fillRect(0, 0, W, H);
@@ -10694,6 +10747,7 @@ function dessinerEvenementsSoop(ctx2, W, H, E){
     ctx2.restore(); }
   // la poussière rouge du willy-willy
   if (J.willyS != null && ch - J.willyS < 0.4){ ctx2.save(); ctx2.fillStyle = "rgba(170,80,40,0.35)"; ctx2.fillRect(0, 0, W, H); ctx2.restore(); }
+  if (J.brulS != null && ch - J.brulS < 0.8 && ch >= J.brulS){ ctx2.save(); const g = ctx2.createRadialGradient(W / 2, H * 0.55, 10, W / 2, H * 0.55, W * 0.7); g.addColorStop(0, `rgba(255,200,60,${0.5 * (1 - (ch - J.brulS) / 0.8)})`); g.addColorStop(1, "rgba(255,60,0,0)"); ctx2.fillStyle = g; ctx2.fillRect(0, 0, W, H); ctx2.restore(); }
   // l'éclair de couleur d'un choc
   if (J.flashS && ch - J.flashS.t < 0.5 && ch >= J.flashS.t){ ctx2.save(); ctx2.globalAlpha = 0.4 * (1 - (ch - J.flashS.t) / 0.5); ctx2.fillStyle = J.flashS.c; ctx2.fillRect(0, 0, W, H); ctx2.restore(); }
 }
@@ -10701,7 +10755,7 @@ function dessinerEvenementsSoop(ctx2, W, H, E){
 function ambianceSoop(){
   const J = jeu.joueur; if (!J || !/compte|course|pause|arrivee/.test(jeu.phase)) return;
   const forcer = (typeof window !== "undefined" && window.ESSAI_SOOP) || {}, ev = forcer.ev !== undefined ? forcer.ev : evSoop(J.tour), S = sitesSoop(), s = modS(J.s || 0), L = piste.longueur;
-  if (ev === "feu"){ SABLE_ACT = FUMEE_S; const d = Math.min(ecartS(s, S.bush[0]) + 80, ecartS(S.bush[1], s) + 80) / 80; TEMPETE = dansS(s, S.bush[0] - 80, S.bush[1] + 80) ? 0.45 * Math.max(0, Math.min(1, d)) : 0;
+  if (ev === "feu"){ SABLE_ACT = FUMEE_S; TEMPETE = 0.45 * rampeS(s, S.bush[0] - 80, S.bush[1] + 80, 320, 220);
     CREP = 0.18; CREP_T = melange3([1, 1, 1], [1.0, 0.72, 0.55], 0.5); CREP_C = melange3([1, 1, 1], [1.1, 0.55, 0.38], 0.5); }
   if (ev === "fury"){ const u = Math.max(0, Math.min(1, s / L)); CREP = 0.15 + 0.3 * u; CREP_T = melange3([1, 1, 1], [1.0, 0.55, 0.40], CREP * 2); CREP_C = melange3([1, 1, 1], [1.3, 0.42, 0.24], CREP * 2);
     if (dansS(s, S.out[0], S.out[1])){ SABLE_ACT = [0.80, 0.42, 0.24]; TEMPETE = 0.12; } }
@@ -15779,8 +15833,7 @@ const DEFIS = [
     sous: () => "à partir de maintenant : la voiture de chaque course est retenue" },
   { id: "zawarudo-kujota2", logo: "🕰️", nom: "Être choisi par ZA WARUDO à Kujota 2",
     test: () => (carriere.historique || []).some(x => x.c === "Kujota 2" && x.zw), sous: () => "la roue doit tomber sur toi · à partir de maintenant" },
-  { id: "mono2-course", logo: "🚪", nom: "Moins de 4:06 sur la course à Monocoule 2", test: () => { const r = (carriere.recordsCourse || {})["Monocoule 2"]; return r > 0 && r < 246; },
-    sous: () => sousTemps((carriere.recordsCourse || {})["Monocoule 2"] || null, 246) },
+  { id: "soopney-tour", logo: "🦘", nom: "Moins de 1:15 au tour à Soopney (1 ou 2)", test: () => tourDe("Soopney") !== null && tourDe("Soopney") < 75, sous: () => sousTemps(tourDe("Soopney"), 75) },
   { id: "podium-bbg", logo: "🎭", nom: "Finir une course avec le podium exact : 1. Bryan · 2. Bastiet · 3. Giornoe",
     test: () => (carriere.historique || []).some(x => (x.cl || []).slice(0, 3).join("|") === "Bryan|Bastiet|Giornoe"), sous: () => "dans cet ordre, sinon ça ne compte pas" },
   { id: "odysseus-tour", logo: "🌊", nom: "Moins de 1:03 au tour à Odysseus (1 ou 2)", test: () => tourDe("Odysseus") !== null && tourDe("Odysseus") < 63, sous: () => sousTemps(tourDe("Odysseus"), 63) },
