@@ -13376,6 +13376,7 @@ function terminer(){
 
   const p2 = !!jeu.p2 && !essai;
   const cle = p2 ? def.nom + " 2" : def.nom;      // Jozuki 2 a ses propres records
+  try { resetSoopney(carriere); } catch (e) {}
   const recordTour = !essai && moi.meilleur !== null && (!carriere.records[cle] || moi.meilleur < carriere.records[cle]);
   if (recordTour) carriere.records[cle] = moi.meilleur;
   // record de course : le meilleur temps final, gardé pour qui voudra le battre
@@ -15850,14 +15851,30 @@ function corrigerKujota2(){
   const rc = carriere.recordsCourse || {}; if (rc["Kujota 2"] > 0) rc["Kujota 2"] += 10;
 }
 // renvoie les défis accomplis à l'instant ; « prime » : on peut verser les berries (fin de course, clic)
+/* Soopney : les temps au tour faits avant la refonte (événements plus durs) sont remis à 1:20
+   et le défi « 1:15 au tour » est à refaire. Une seule fois par sauvegarde, et aussi sur une
+   vieille sauvegarde fusionnée (sinon le meilleur temps reviendrait). La prime déjà touchée reste,
+   mais n'est pas versée une deuxième fois. */
+function resetSoopney(c){
+  if (!c || typeof c !== "object" || c.resetSoop1) return false;
+  c.resetSoop1 = true;
+  const rt = c.records || {}; for (const k of ["Soopney", "Soopney 2"]) if (rt[k] > 0 && rt[k] < 80) rt[k] = 80;
+  const f = c.defisFaits || {}; if (f["soopney-tour"]){ if (f["soopney-tour"].prime) c.soopPrimePayee = true; delete f["soopney-tour"]; }
+  return true;
+}
+setTimeout(function resetSoopLancement(){
+  if (typeof jeu === "undefined" || jeu.phase !== "menu"){ setTimeout(resetSoopLancement, 2000); return; }
+  try { if (resetSoopney(carriere)){ sauver(); try { rafraichirMenu(); } catch (e) {} } } catch (e) { console.warn("reset Soopney", e); }
+}, 1500);
 function verifierDefis(prime){
-  corrigerKujota2();
+  corrigerKujota2(); resetSoopney(carriere);
   const faits = carriere.defisFaits = carriere.defisFaits || {}, nouveaux = [];
   for (const d of DEFIS){
     if (faits[d.id]) continue;
     let ok = false; try { ok = !!d.test(); } catch (e) {}
     if (!ok) continue;
-    const paye = prime && postGameOuvert();
+    let paye = prime && postGameOuvert();
+    if (paye && d.id === "soopney-tour" && carriere.soopPrimePayee){ faits[d.id] = { t: Date.now(), prime: true }; continue; }
     faits[d.id] = { t: Date.now(), prime: paye };
     if (paye){ carriere.argent += PRIME_DEFI; nouveaux.push(d); }
   }
@@ -18363,6 +18380,7 @@ requestAnimationFrame(boucle);
   const enCourseC = () => typeof jeu !== "undefined" && ["compte", "course", "pause", "arrivee", "highlights"].includes(jeu.phase);
   // deux sauvegardes fusionnées : tout ce qui a été gagné d'un côté OU de l'autre reste (courses, voitures, podiums, records, argent…)
   function fusionCarrieres(a, b){
+    try { resetSoopney(a); resetSoopney(b); } catch (e) {}
     const base = scoreProg(b) > scoreProg(a) ? b : a, autre = base === a ? b : a, r = JSON.parse(JSON.stringify(base)); delete r.sceau;
     const uni = (x, y) => [...new Set([...(x || []), ...(y || [])])];
     for (const k of ["niveau", "niveau2", "argent", "recommenceT"]) if ((+autre[k] || 0) > (+r[k] || 0)) r[k] = autre[k];
