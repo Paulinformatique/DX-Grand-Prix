@@ -15843,7 +15843,7 @@ const DEFIS = [
     sous: () => "à partir de maintenant : la voiture de chaque course est retenue" },
   { id: "zawarudo-kujota2", logo: "🕰️", nom: "Être choisi par ZA WARUDO à Kujota 2",
     test: () => (carriere.historique || []).some(x => x.c === "Kujota 2" && x.zw), sous: () => "la roue doit tomber sur toi · à partir de maintenant" },
-  { id: "soopney-tour", logo: "🦘", nom: "Moins de 1:13 au tour à Soopney (1 ou 2)", test: () => tourDe("Soopney") !== null && tourDe("Soopney") < 73, sous: () => sousTemps(tourDe("Soopney"), 73) },
+  { id: "soopney-tour", logo: "🦘", nom: "Moins de 1:11 au tour à Soopney (1 ou 2)", test: () => tourDe("Soopney") !== null && tourDe("Soopney") < 71, sous: () => sousTemps(tourDe("Soopney"), 71) },
   { id: "podium-bbg", logo: "🎭", nom: "Finir une course avec le podium exact : 1. Bryan · 2. Bastiet · 3. Giornoe",
     test: () => (carriere.historique || []).some(x => (x.cl || []).slice(0, 3).join("|") === "Bryan|Bastiet|Giornoe"), sous: () => "dans cet ordre, sinon ça ne compte pas" },
   { id: "odysseus-tour", logo: "🌊", nom: "Moins de 1:03 au tour à Odysseus (1 ou 2)", test: () => tourDe("Odysseus") !== null && tourDe("Odysseus") < 63, sous: () => sousTemps(tourDe("Odysseus"), 63) },
@@ -15860,14 +15860,14 @@ function corrigerKujota2(){
   const rc = carriere.recordsCourse || {}; if (rc["Kujota 2"] > 0) rc["Kujota 2"] += 10;
 }
 // renvoie les défis accomplis à l'instant ; « prime » : on peut verser les berries (fin de course, clic)
-/* Soopney : les temps au tour faits avant la refonte (événements plus durs) sont tous mis à 1:13.03
-   et le défi « 1:13 au tour » est à refaire. Une seule fois par sauvegarde, et aussi sur une
+/* Soopney : les temps au tour faits avant la refonte (événements plus durs) sont tous mis à 1:11.03
+   et le défi « 1:11 au tour » est à refaire. Une seule fois par sauvegarde, et aussi sur une
    vieille sauvegarde fusionnée (sinon le meilleur temps reviendrait). La prime déjà touchée reste,
    mais n'est pas versée une deuxième fois. */
 function resetSoopney(c){
-  if (!c || typeof c !== "object" || c.resetSoop2) return false;
-  c.resetSoop2 = true;
-  const rt = c.records || {}; for (const k of ["Soopney", "Soopney 2"]) if (rt[k] > 0) rt[k] = 73.03;
+  if (!c || typeof c !== "object" || c.resetSoop3) return false;
+  c.resetSoop3 = true;
+  const rt = c.records || {}; for (const k of ["Soopney", "Soopney 2"]) if (rt[k] > 0) rt[k] = 71.03;
   const f = c.defisFaits || {}; if (f["soopney-tour"]){ if (f["soopney-tour"].prime) c.soopPrimePayee = true; delete f["soopney-tour"]; }
   return true;
 }
