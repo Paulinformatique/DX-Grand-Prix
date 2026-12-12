@@ -10721,9 +10721,18 @@ function dessinerEvenementsSoop(ctx2, W, H, E){
   const enCourse = /course|pause/.test(jeu.phase);
   // Down Under : sur une portion du 4ᵉ tour, le monde se retourne (le tableau de bord, lui, reste à l'endroit)
   { const dedans = (ev === "downunder" && enCourse && dansS(sJ, S.flip[0], S.flip[1])) || forcer.flip, avant = ev === "downunder" && enCourse ? Math.max(0, Math.min(1, 1 - ecartS(S.flip[0], sJ) / 420)) * (ecartS(S.flip[0], sJ) > 0 ? 1 : 0) : 0;
-    const cible = dedans ? 1 : avant * 0.09, now = performance.now();      // en approchant : jusqu'à 16°, qui oscillent de plus en plus
+    const cible = dedans ? 1 : 0, now = performance.now();
     const dt = Math.min(0.1, (now - (J._flipT || now)) / 1000); J._flipT = now; J._flip = (J._flip || 0) + Math.max(-dt * 0.9, Math.min(dt * 0.9, cible - (J._flip || 0)));
-    const k = J._flip * J._flip * (3 - 2 * J._flip), oscille = avant > 0 && !dedans ? Math.sin(t * (2 + 4 * avant)) * 5 * avant : 0, ang = 180 * (J._flip < 0.1 ? J._flip : k) + oscille;
+    /* en approchant : pas de tremblement, des coups d'œil à l'envers de plus en plus longs
+       (1 s à l'endroit, 0,1 s à l'envers, 1 s à l'endroit, 0,2 s à l'envers…) pour deviner le moment */
+    let eclair = false;
+    if (avant > 0 && !dedans && J._flip < 0.02){
+      if (J._avantT0 == null) J._avantT0 = now;
+      let u = (now - J._avantT0) / 1000, n = 1;
+      while (u > 1 + n * 0.1 && n < 30){ u -= 1 + n * 0.1; n++; }
+      eclair = u > 1;
+    } else if (!(avant > 0)) J._avantT0 = null;
+    const k = J._flip * J._flip * (3 - 2 * J._flip), ang = eclair ? 180 : 180 * k;
     const tf = Math.abs(ang) > 0.1 ? "rotate(" + ang.toFixed(1) + "deg)" : "";
     if (toile.style.transform !== tf) toile.style.transform = tf;
   }
