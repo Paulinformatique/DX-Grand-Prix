@@ -7505,8 +7505,10 @@ function preparerCourse(indexCircuit){
   jeu.phase = "compte";
   moteurSonore(true);
   // mode carrière (la course, pas les qualifs) : chaque adversaire a 1 chance sur 100 de faire une grosse erreur
-  if (jeu.enSaison && !jeu.qSolo && !jeu.multi) for (const v of jeu.voitures) if (!v.joueur)
-    v.grosseErreur = Math.random() < CHANCE_ERREUR_SAISON ? { s: piste.longueur * (0.6 + Math.random() * Math.max(0.5, toursCourse() - 1.2)) } : null;
+  // (en qualifs aussi, 1 chance sur 100 : là c'est une sortie de virage, il part large dans l'herbe)
+  if (jeu.enSaison && !jeu.multi) for (const v of jeu.voitures) if (!v.joueur)
+    v.grosseErreur = Math.random() < CHANCE_ERREUR_SAISON ? (jeu.qSolo ? { s: piste.longueur * (0.1 + Math.random() * 0.8), sortie: true }
+      : { s: piste.longueur * (0.6 + Math.random() * Math.max(0.5, toursCourse() - 1.2)) }) : null;
   // mode carrière : les qualifs, tout le monde au départ du tour lancé, en fantômes
   if (jeu.qSolo && jeu.enSaison && !jeu.multi){ placerQualif(); for (const v of jeu.voitures) if (v !== jeu.joueur) v.fantomeA = 0.42; }
 }
@@ -7859,8 +7861,9 @@ function majIA(v, dt){
   if (v.grosseErreur && jeu.phase === "course" && v.s > v.grosseErreur.s && !dehors){
     const kL = auPoint(piste, v.s + 8).courbure;
     if (Math.abs(kL) > 0.004){
-      v.vlat += -Math.sign(kL) * (19 + Math.random() * 5);
-      v.trouble = Math.max(v.trouble || 0, 3.2); changerVitesse(v, -(14 + Math.random() * 6), 1.0); v.erreur = 2.5;
+      if (v.grosseErreur.sortie){ v.vlat += -Math.sign(kL) * (11 + Math.random() * 3); v.trouble = Math.max(v.trouble || 0, 2.0); v.erreur = 1.4; }
+      else { v.vlat += -Math.sign(kL) * (19 + Math.random() * 5);
+        v.trouble = Math.max(v.trouble || 0, 3.2); changerVitesse(v, -(14 + Math.random() * 6), 1.0); v.erreur = 2.5; }
       v.grosseErreur = null;
     }
   }
