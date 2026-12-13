@@ -10401,7 +10401,7 @@ function convoiDe(v){
   const t = jeu.chrono - v._furyT0; if (t < 0 || t > DUREE_FURY) return [];
   const o = -70 + 9 * t, l = [];
   for (let k = 0; k < 6; k++){ const rel = o - k * 17, doof = k === 5;
-    const vise = Math.max(-0.75, Math.min(0.75, (v.lat || 0) / DEMI_PISTE)) * DEMI_PISTE, w = Math.abs(rel) < 25 ? 0.65 : 0.2;   // il vient serrer la voiture quand il arrive à sa hauteur
+    const vise = Math.max(-0.75, Math.min(0.75, (v._furyLat != null ? v._furyLat : (v.lat || 0)) / DEMI_PISTE)) * DEMI_PISTE, w = Math.abs(rel) < 25 ? 0.5 : 0.2;   // il vient serrer la voiture là où elle était un peu avant : en se décalant à temps, on l'esquive
     l.push({ k, rel, s: modS(v.s + rel), lat: (1 - w) * 0.6 * DEMI_PISTE * Math.sin(jeu.chrono * 0.9 + k * 1.9) + w * (vise + (k % 2 ? 2.2 : -2.2)), doof }); }
   return l;
 }
@@ -10486,9 +10486,12 @@ function chocSoop(v, dt){
     if (!v.joueur && crue > 0.6){ const d0 = ecartS(S.gue[0], s); if (d0 > -80 && d0 < 90) for (const c of S.crocs) if (etatCroc(c) && ecartS(c.s, s) > 2) obs.push({ s: c.s, lat: c.lat, r: 1.6 }); }
   }
   if (ev === "fury"){
-    if (v._furyT0 == null || v._furyTour !== v.tour){ v._furyT0 = ch + 2; v._furyTour = v.tour; }
+    if (v._furyT0 == null || v._furyTour !== v.tour){ v._furyT0 = ch + 2; v._furyTour = v.tour; v._furyLat = lat; }
+    v._furyLat += (lat - v._furyLat) * Math.min(1, dt * 0.7);   // le convoi vise avec un temps de retard
+    const kF = v.joueur ? 1 : 0.85;   // tout le monde a son convoi et le prend presque aussi fort : on ne perd plus 7 places juste parce que les IA s'en fichent
     for (const c of convoiDe(v)){
-      if (Math.abs(c.rel) < (c.doof ? 5 : 3) && Math.abs(lat - c.lat) < (c.doof ? 2.8 : 2.3) && touche("cv" + c.k + ":" + Math.floor(ch / 2), 0.78, 0.5, "#ff5a1a", 1.8)) pousse(Math.sign(lat - c.lat) || 1, 9);
+      if (!v.joueur && c.rel > 3 && c.rel < 60) obs.push({ s: c.s, lat: c.lat, r: c.doof ? 2.6 : 2.1 });
+      if (Math.abs(c.rel) < (c.doof ? 4.5 : 2.6) && Math.abs(lat - c.lat) < (c.doof ? 2.5 : 2.0) && !v._chocS["cv" + c.k + ":" + Math.floor(ch / 3)]){ v._chocS["cv" + c.k + ":" + Math.floor(ch / 3)] = 1; v.v *= 1 - 0.14 * kF; v.sonne = Math.max(v.sonne || 0, 0.4 * kF); flash("#ff5a1a", 1.6); pousse(Math.sign(lat - c.lat) || 1, 7); }
       // le guitariste crache du feu vers l'arrière quand son camion est devant
       if (c.doof && c.rel > 4 && c.rel < 26 && Math.abs(lat - c.lat) < 2.2 && Math.sin(ch * 3) > 0 && touche("feu:" + Math.floor(ch / 1.5), 0.88, 0.3, "#ff7a1a", 1.2)) v.brulS = ch; }
     for (const b of S.boomerangs){ const ds = ecartS(b.s, s); if (ds < -3 || ds > 100) continue; const st = etatBoom(b); if (!st) continue;
