@@ -7539,6 +7539,7 @@ const GYRO = {
 const gyroAcquis = () => !!(carriere.gyro || carriere.toutDebloque);
 function gyroDispo(){
   if ((jeu.qSolo && !jeu.multi)) return false;                  // les qualifs du mode carrière : sans Gyro
+  if (jeu.enSaison && !jeu.multi) return true;                   // le mode carrière : le Gyro sur les 24 courses
   if (jeu.multi) return !!jeu.multi.gyro && jeu.multi.mode !== "qualif";
   if (!gyroAcquis() || jeu.partieCourse !== 2 || jeu.essai) return false;
   const o = ordreCourses(), r = o.findIndex(([, i]) => i === jeu.circuit), rs = o.findIndex(([c]) => c.nom === "SteelBallSon");
