@@ -453,7 +453,8 @@ try { (function(){
   .sa-l .b{width:4px;height:16px;border-radius:2px}
   .sa-l .e{font-size:11px;color:#8fa0b6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sa-l .pts{font-weight:800;min-width:44px;text-align:right}
-  .sa-l .v{font-size:11px;color:#8fa0b6;min-width:30px;text-align:right}
+  .sa-l .v{font-size:11px;color:#8fa0b6;min-width:30px;text-align:right;white-space:nowrap}
+  .sa-f{font-weight:800;font-size:11px;margin-right:2px} .sa-f.up{color:#2fbf71} .sa-f.down{color:#e8494f}
   .sa-cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;width:min(100%,1040px)}
   .sa-cal div{background:#141b26;border:1px solid var(--trait);border-radius:7px;padding:6px 8px;font-size:12px;line-height:1.35}
   .sa-cal div b{display:block;font-size:13px}
@@ -1006,7 +1007,7 @@ try { (function(){
     <ul>
       <li>Des points aux quinze premiers de chaque course : 25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1.</li>
       <li>10 écuries de deux pilotes. Tu es aligné avec <b>Rafa</b> : ses points comptent pour ton écurie au classement constructeurs.</li>
-      <li>À la fin de la saison, une prime selon ta place : <b class="pad-or">250 M</b> au champion, puis 180, 140, 110, 90 et 70 M.</li>
+      <li>À la fin de la saison, une prime selon ta place : <b class="pad-or">250 M</b> au champion, puis 180, 140, 110, 90 et 70 M. Et la même chose pour ton écurie au classement constructeurs : les deux titres, c'est <b class="pad-or">500 M</b>.</li>
       <li>Avant chaque Grand Prix, des <b>qualifs</b> : un tour chrono en fantôme, adversaires à la même vitesse que pour la course. Ton temps fait ta place sur la grille.</li>
       <li>Tu peux recommencer ta carrière quand tu veux (et changer de voiture, de couleur, de nom d'écurie).</li>
     </ul>
@@ -16097,11 +16098,13 @@ function finCourseSaison(tri, deblocages){
   // fin de la saison
   const prime = PRIMES_SAISON[rang - 1] || 0; carriere.argent += prime;
   const ce = classementEquipesF1(), rangE = ce.findIndex(x => x.e.p.includes("__joueur")) + 1;
+  const primeE = PRIMES_SAISON[rangE - 1] || 0; carriere.argent += primeE;      // les constructeurs : le même barème (les deux titres : 500 M)
   carriere.saisons = (carriere.saisons || []).concat([{ n: S.n, rang, pts: S.pts.__joueur || 0, ecart: rang === 1 && cp[1] ? cp[0].pts - cp[1].pts : null,
     v: S.v.__joueur || 0, podiums: S.res.filter(r => r.moi <= 3).length, rangE, voit: voitureCarriere(), champion: cp[0].n, equipe: nomEquipe(ce[0].e), t: Date.now() }]).slice(-50);
   deblocages.unshift(rang === 1 ? "🏆 CHAMPION DU MONDE ! Prime de fin de saison : +" + berries(prime)
     : "🏁 Saison finie : " + rang + "ᵉ du championnat" + (prime ? " · prime +" + berries(prime) : " (prime pour les 6 premiers)"));
-  deblocages.push("Constructeurs : " + nomEcurie() + " " + rangE + (rangE === 1 ? "ᵉʳ" : "ᵉ") + " · champions : " + nomEquipe(ce[0].e));
+  deblocages.push(rangE === 1 ? "🏗️ TITRE CONSTRUCTEURS pour " + nomEcurie() + " ! Prime : +" + berries(primeE)
+    : "Constructeurs : " + nomEcurie() + " " + rangE + "ᵉ" + (primeE ? " · prime +" + berries(primeE) : "") + " · champions : " + nomEquipe(ce[0].e));
   carriere.saison = { n: S.n + 1, k: 0, pts: {}, v: {}, res: [], bareme: BAREME_F1 };
 }
 function rafraichirSaison(){
@@ -16110,13 +16113,23 @@ function rafraichirSaison(){
   const coulP = n => { if (n === "__joueur") return couleurCarriere(); const p = PILOTES.find(q => q.nom === n); return p ? (COULEUR_UI[n] || couleurPilote(p)) : [0.5, 0.5, 0.5]; };
   const fini = (carriere.saisons || []).length;
   document.getElementById("sa-sstitre").textContent = "Mode carrière · saison " + S.n;
-  document.getElementById("sa-intro").innerHTML = `Ta voiture : <b class="pad-or">${(VOITURES[voitureCarriere()] || VOITURES[0]).nom}</b> · écurie <b>${nomEcurie().replace(/[&<>"]/g, "")}</b><br>${liste.length} Grands Prix, version DX PART 2 (Gyro compris), adversaires à <b class="pad-or">${VITESSE_SAISON} %</b> (120 % à SteelBallSon et Kujota, 125 % à Vozinhato). Points aux quinze premiers (25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1). Des qualifs avant chaque course font la grille. Primes de fin de saison : <b class="pad-or">250 M</b> au champion, 180 M, 140 M, 110 M, 90 M, 70 M.`;
+  document.getElementById("sa-intro").innerHTML = `Ta voiture : <b class="pad-or">${(VOITURES[voitureCarriere()] || VOITURES[0]).nom}</b> · écurie <b>${nomEcurie().replace(/[&<>"]/g, "")}</b><br>${liste.length} Grands Prix, version DX PART 2 (Gyro compris), adversaires à <b class="pad-or">${VITESSE_SAISON} %</b> (120 % à SteelBallSon et Kujota, 125 % à Vozinhato). Points aux quinze premiers (25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1). Des qualifs avant chaque course font la grille. Primes de fin de saison, pilotes et constructeurs : <b class="pad-or">250 M</b> au champion, 180 M, 140 M, 110 M, 90 M, 70 M (les deux titres : 500 M).`;
   const nom = liste[S.k], c = CIRCUITS.find(x => x.nom === nom && !x.essai);
   const cp0 = classementPilotesF1(), rang0 = cp0.findIndex(x => x.n === "__joueur") + 1;
   document.getElementById("sa-prochaine").innerHTML = c ? `<div><div class="t">COURSE ${S.k + 1} / ${liste.length}</div><div class="c">${echap(c.nom)}</div><div class="d">${echap(c.pays)} · ${c.tours} tours · qualifs puis course</div></div><button class="acc-depart" id="btn-courir-saison" style="width:auto;padding:12px 26px">Courir</button>` : "";
-  const ligne = (r, coul, nomT, eq, pts, v, moi) => `<div class="sa-l${moi ? " moi" : ""}"><span class="r">${r}</span><span class="b" style="background:${css(coul)}"></span><span>${echap(nomT)}${eq ? `<div class="e">${echap(eq)}</div>` : ""}</span><span class="v">${v ? v + " 🏆" : ""}</span><span class="pts">${pts}</span></div>`;
-  document.getElementById("sa-pilotes").innerHTML = cp0.map((x, i) => ligne(i + 1, coulP(x.n), nomPiloteF1(x.n), (equipeDe(x.n) ? nomEquipe(equipeDe(x.n)) : ""), x.pts, x.v, x.n === "__joueur")).join("");
-  document.getElementById("sa-equipes").innerHTML = classementEquipesF1().map((x, i) => ligne(i + 1, x.e.p.includes("__joueur") ? couleurCarriere() : x.e.c, nomEquipe(x.e), x.e.p.map(n => nomPiloteF1(n) + " " + ((S.pts || {})[n] || 0) + " pts").join(" · "), x.pts, x.v, x.e.p.includes("__joueur"))).join("");
+  const fleche = d => !d ? "" : d > 0 ? `<span class="sa-f up">▲${d}</span>` : `<span class="sa-f down">▼${-d}</span>`;
+  const ligne = (r, coul, nomT, eq, pts, v, moi, d) => `<div class="sa-l${moi ? " moi" : ""}"><span class="r">${r}</span><span class="b" style="background:${css(coul)}"></span><span>${echap(nomT)}${eq ? `<div class="e">${echap(eq)}</div>` : ""}</span><span class="v">${fleche(d)}${v ? " " + v + " 🏆" : ""}</span><span class="pts">${pts}</span></div>`;
+  // le classement avant la dernière course (pour les flèches)
+  const der0 = (S.res || [])[S.res.length - 1], avantP = {}, avantE = {};
+  if (der0){ const ptsAv = Object.assign({}, S.pts), vAv = Object.assign({}, S.v);
+    (der0.cl || []).forEach((n, i) => { ptsAv[n] = (ptsAv[n] || 0) - (POINTS_F1[i] || 0); });
+    if (der0.cl && der0.cl[0]) vAv[der0.cl[0]] = (vAv[der0.cl[0]] || 0) - 1;
+    if (der0.cl && !der0.cl.includes("__joueur") && POINTS_F1[der0.moi - 1]) ptsAv.__joueur = (ptsAv.__joueur || 0) - POINTS_F1[der0.moi - 1];
+    const noms = ["__joueur", ...PILOTES.map(p => p.nom)];
+    noms.slice().sort((a, b) => (ptsAv[b] || 0) - (ptsAv[a] || 0) || (vAv[b] || 0) - (vAv[a] || 0) || noms.indexOf(a) - noms.indexOf(b)).forEach((n, i) => { avantP[n] = i + 1; });
+    EQUIPES_F1.map(e => ({ e, pts: e.p.reduce((a, n) => a + (ptsAv[n] || 0), 0), v: e.p.reduce((a, n) => a + (vAv[n] || 0), 0) })).sort((a, b) => b.pts - a.pts || b.v - a.v).forEach((x, i) => { avantE[x.e.nom] = i + 1; }); }
+  document.getElementById("sa-pilotes").innerHTML = cp0.map((x, i) => ligne(i + 1, coulP(x.n), nomPiloteF1(x.n), (equipeDe(x.n) ? nomEquipe(equipeDe(x.n)) : ""), x.pts, x.v, x.n === "__joueur", S.k > 1 && avantP[x.n] ? avantP[x.n] - (i + 1) : 0)).join("");
+  document.getElementById("sa-equipes").innerHTML = classementEquipesF1().map((x, i) => ligne(i + 1, x.e.p.includes("__joueur") ? couleurCarriere() : x.e.c, nomEquipe(x.e), x.e.p.map(n => nomPiloteF1(n) + " " + ((S.pts || {})[n] || 0) + " pts").join(" · "), x.pts, x.v, x.e.p.includes("__joueur"), S.k > 1 && avantE[x.e.nom] ? avantE[x.e.nom] - (i + 1) : 0)).join("");
   // sous les constructeurs : le top 10 de la dernière course
   const der = (S.res || [])[S.res.length - 1];
   document.getElementById("sa-derniere-t").textContent = der ? "DERNIÈRE COURSE · " + der.c.toUpperCase() : "";
