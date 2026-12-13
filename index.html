@@ -16209,6 +16209,8 @@ function montrerAccueilSaison(oui){
 }
 function ouvrirSaison(){ if (!saisonOuverte()) return;
   slotsF1(); montrerSlotsF1(); montrer("ecran-saison"); document.getElementById("ecran-saison").scrollTop = 0; }
+// le nom de l'écurie : les touches restent dans le champ (sinon Espace et les flèches pilotent la voiture)
+document.getElementById("sa-nom-ecurie").addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") document.getElementById("btn-lancer-carriere").click(); });
 document.getElementById("btn-lancer-carriere").onclick = () => {
   const nom = document.getElementById("sa-nom-ecurie").value.replace(/[<>"&]/g, "").replace(/\s+/g, " ").trim().slice(0, 24) || "DX Racing";
   carriere.ecurieF1 = nom; carriere.ecurieVoiture = choixC.v; carriere.ecurieCouleur = (choixC.c || maCouleurVoiture(choixC.v)).slice(); const S = carriere.saison; carriere.saison = { n: (S && S.n) || 1, k: 0, pts: {}, v: {}, res: [], bareme: BAREME_F1 };
