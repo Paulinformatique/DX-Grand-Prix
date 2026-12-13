@@ -454,7 +454,7 @@ try { (function(){
   .sa-l .e{font-size:11px;color:#8fa0b6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sa-l .pts{font-weight:800;min-width:44px;text-align:right}
   .sa-l .v{font-size:11px;color:#8fa0b6;min-width:30px;text-align:right;white-space:nowrap}
-  .pts-f1{color:#f5c542;font-weight:800;font-size:12px;margin-left:6px} .pts-f1.zero{color:#7d8590;font-weight:600} .sa-f{font-weight:800;font-size:11px;margin-right:2px} .sa-f.up{color:#2fbf71} .sa-f.down{color:#e8494f}
+  .pts-f1{color:#f5c542;font-weight:800;font-size:12px;margin-left:6px} .sa-gain{color:#f5c542;font-weight:700;font-size:.72em;margin-right:8px;opacity:.9} .sa-f{font-weight:800;font-size:11px;margin-right:2px} .sa-f.up{color:#2fbf71} .sa-f.down{color:#e8494f}
   .sa-cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;width:min(100%,1040px)}
   .sa-cal div{background:#141b26;border:1px solid var(--trait);border-radius:7px;padding:6px 8px;font-size:12px;line-height:1.35}
   .sa-cal div b{display:block;font-size:13px}
@@ -13444,7 +13444,7 @@ function allerClassement(){
       : "≈ " + chrono(tempsDe(v));
     const tr = document.createElement("tr");
     if (v.joueur) tr.className = "moi";
-    tr.innerHTML = `<td class="pos">${i+1}</td><td>${v.nom}${v.elimine ? " (éliminé)" : v.parti ? " (parti)" : ""}${ptsSaison ? ` <span class="pts-f1${POINTS_F1[i] ? "" : " zero"}">+${POINTS_F1[i] || 0}</span>` : ""}</td><td class="tps">${v.elimine ? "éliminé" : final}</td>` +
+    tr.innerHTML = `<td class="pos">${i+1}</td><td>${v.nom}${v.elimine ? " (éliminé)" : v.parti ? " (parti)" : ""}${ptsSaison && POINTS_F1[i] ? ` <span class="pts-f1">+${POINTS_F1[i]}</span>` : ""}</td><td class="tps">${v.elimine ? "éliminé" : final}</td>` +
       `<td class="tps">${v.meilleur !== null ? (v.meilleur === meilleurDeTous ? "★ " : "") + chrono(v.meilleur) : "—"}</td>`;
     corps.appendChild(tr);
   });
@@ -16062,7 +16062,22 @@ const saisonListe = () => SAISON_NOMS.filter(n => CIRCUITS.some(c => c.nom === n
 function saisonEtat(){
   const S = carriere.saison;
   if (!S || typeof S !== "object" || !(S.k >= 0)) carriere.saison = { n: (S && S.n) || 1, k: 0, pts: {}, v: {}, res: [], bareme: BAREME_F1 };
-  return recompterSaison(carriere.saison);
+  recompterSaison(carriere.saison);
+  try { corrigerOdysseusPn(carriere.saison); } catch (e) {}
+  return carriere.saison;
+}
+// correctif ponctuel (bug des points au passage de ligne) : à Odysseus, Paulnareff était 10ᵉ dans la carrière de Sltfils
+function corrigerOdysseusPn(S){
+  if (S.fixPn || S.k !== 8 || String(carriere.prenom || "").trim().toLowerCase() !== "sltfils") return;     // juste après Odysseus (la 8ᵉ), prochaine : Soopney
+  const r = (S.res || []).find(x => x.c === "Odysseus"), k = r && r.cl ? r.cl.indexOf("Paulnareff") : -1;
+  S.fixPn = true;
+  if (k <= 9) return;
+  r.cl.forEach((n, i) => { if (i < POINTS_F1.length) S.pts[n] = (S.pts[n] || 0) - POINTS_F1[i]; });
+  r.cl.splice(k, 1); r.cl.splice(9, 0, "Paulnareff");
+  r.cl.forEach((n, i) => { if (i < POINTS_F1.length) S.pts[n] = (S.pts[n] || 0) + POINTS_F1[i]; });
+  for (const n in S.pts) if (!S.pts[n]) delete S.pts[n];
+  r.moi = r.cl.indexOf("__joueur") + 1;
+  setTimeout(() => { try { rangerF1(); sauver(); } catch (e) {} }, 0);
 }
 const nomEcurie = () => String(carriere.ecurieF1 || "").trim() || "DX Racing";
 const nomEquipe = e => e.p.includes("__joueur") ? nomEcurie() : e.nom;
@@ -16152,7 +16167,8 @@ function rafraichirSaison(){
     const noms = ["__joueur", ...PILOTES.map(p => p.nom)];
     noms.slice().sort((a, b) => (ptsAv[b] || 0) - (ptsAv[a] || 0) || (vAv[b] || 0) - (vAv[a] || 0) || noms.indexOf(a) - noms.indexOf(b)).forEach((n, i) => { avantP[n] = i + 1; });
     EQUIPES_F1.map(e => ({ e, pts: e.p.reduce((a, n) => a + (ptsAv[n] || 0), 0), v: e.p.reduce((a, n) => a + (vAv[n] || 0), 0) })).sort((a, b) => b.pts - a.pts || b.v - a.v).forEach((x, i) => { avantE[x.e.nom] = i + 1; }); }
-  document.getElementById("sa-pilotes").innerHTML = cp0.map((x, i) => ligne(i + 1, coulP(x.n), nomPiloteF1(x.n), (equipeDe(x.n) ? nomEquipe(equipeDe(x.n)) : ""), x.pts, x.v, x.n === "__joueur", S.k > 1 && avantP[x.n] ? avantP[x.n] - (i + 1) : 0)).join("");
+  const gainDer = n => { const k = der0 && der0.cl ? der0.cl.indexOf(n) : -1, g = k >= 0 ? POINTS_F1[k] || 0 : 0; return g ? `<span class="sa-gain">+${g}</span>` : ""; };
+  document.getElementById("sa-pilotes").innerHTML = cp0.map((x, i) => ligne(i + 1, coulP(x.n), nomPiloteF1(x.n), (equipeDe(x.n) ? nomEquipe(equipeDe(x.n)) : ""), gainDer(x.n) + x.pts, x.v, x.n === "__joueur", S.k > 1 && avantP[x.n] ? avantP[x.n] - (i + 1) : 0)).join("");
   document.getElementById("sa-equipes").innerHTML = classementEquipesF1().map((x, i) => ligne(i + 1, x.e.p.includes("__joueur") ? couleurCarriere() : x.e.c, nomEquipe(x.e), x.e.p.map(n => nomPiloteF1(n) + " " + ((S.pts || {})[n] || 0) + " pts").join(" · "), x.pts, x.v, x.e.p.includes("__joueur"), S.k > 1 && avantE[x.e.nom] ? avantE[x.e.nom] - (i + 1) : 0)).join("");
   // sous les constructeurs : le top 10 de la dernière course
   const der = (S.res || [])[S.res.length - 1];
