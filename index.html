@@ -16155,9 +16155,18 @@ function montrerSlotsF1(){
        : `<div class="sa-slot-t">Emplacement libre</div><div class="sa-slot-d">Une nouvelle écurie, une voiture, une couleur.</div><div class="sa-slot-b"><button class="acc-depart" data-nouv="${i}" style="width:auto;padding:9px 20px;font-size:16px">Nouvelle carrière</button></div>`) + `</div>`; }).join("");
   for (const b of z.querySelectorAll("[data-jouer]")) b.onclick = () => { chargerF1(+b.dataset.jouer); sauver(); z.style.display = "none"; montrerAccueilSaison(false); rafraichirSaison(); document.getElementById("ecran-saison").scrollTop = 0; };
   for (const b of z.querySelectorAll("[data-nouv]")) b.onclick = () => { chargerF1(+b.dataset.nouv); z.style.display = "none"; montrerAccueilSaison(true); document.getElementById("ecran-saison").scrollTop = 0; };
-  for (const b of z.querySelectorAll("[data-suppr]")) b.onclick = () => { const i = +b.dataset.suppr, r = resumeSlotF1(l[i]);
-    if (!confirm("Supprimer la carrière " + (i + 1) + (r ? " (" + r.ecurie + ")" : "") + " ? Elle sera perdue (les défis déjà réussis restent).")) return;
-    l[i] = null; if (carriere.slotF1 === i){ for (const k of CHAMPS_F1) delete carriere[k]; carriere.slotF1 = null; } sauver(); montrerSlotsF1(); };
+  // supprimer : deux vérifications (dans la carte, avec un bouton qui ne s'active qu'au bout de 3 s, puis une confirmation)
+  for (const b of z.querySelectorAll("[data-suppr]")) b.onclick = () => { const i = +b.dataset.suppr, r = resumeSlotF1(l[i]), carte = b.closest(".sa-slot");
+    const pied = carte.querySelector(".sa-slot-b");
+    pied.innerHTML = `<div style="width:100%;color:#ff9aa8;font-size:13px;line-height:1.45">⚠️ Supprimer <b>${esc(r ? r.ecurie : "cette carrière")}</b> ? Toute sa progression sera perdue (les défis déjà réussis restent).</div>
+      <button class="lien" data-oui disabled style="color:#ff6b7a;opacity:.45">Oui, supprimer (3)</button><button class="lien" data-non>Annuler</button>`;
+    const oui = pied.querySelector("[data-oui]"); let n = 3;
+    const t = setInterval(() => { n--; if (!oui.isConnected){ clearInterval(t); return; } if (n > 0) oui.textContent = "Oui, supprimer (" + n + ")"; else { clearInterval(t); oui.textContent = "Oui, supprimer"; oui.disabled = false; oui.style.opacity = ""; } }, 1000);
+    pied.querySelector("[data-non]").onclick = () => { clearInterval(t); montrerSlotsF1(); };
+    oui.onclick = () => {
+      if (!confirm("Dernière vérification : supprimer pour de bon la carrière " + (i + 1) + (r ? " (" + r.ecurie + ")" : "") + " ?")) { montrerSlotsF1(); return; }
+      l[i] = null; if (carriere.slotF1 === i){ for (const k of CHAMPS_F1) delete carriere[k]; carriere.slotF1 = null; } sauver(); montrerSlotsF1(); };
+  };
 }
 function montrerAccueilSaison(oui){
   document.getElementById("sa-slots").style.display = "none"; document.getElementById("btn-slots-saison").style.display = "";
