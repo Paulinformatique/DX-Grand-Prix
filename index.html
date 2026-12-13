@@ -1022,7 +1022,7 @@ try { (function(){
   <div id="sa-corps">
   <p class="aide" id="sa-intro" style="max-width:760px;text-align:center"></p>
   <div class="sa-prochaine" id="sa-prochaine"></div>
-  <div class="sa-grille"><div><h3>PILOTES</h3><div id="sa-pilotes"></div></div><div><h3>CONSTRUCTEURS</h3><div id="sa-equipes"></div></div></div>
+  <div class="sa-grille"><div><h3>PILOTES</h3><div id="sa-pilotes"></div></div><div><h3>CONSTRUCTEURS</h3><div id="sa-equipes"></div><h3 id="sa-derniere-t" style="margin-top:16px"></h3><div id="sa-derniere"></div></div></div>
   <h3 class="sa-h3" style="width:min(100%,1040px)">CALENDRIER</h3>
   <div id="sa-cal" class="sa-cal"></div>
   <p class="aide" id="sa-note"></p>
@@ -16086,7 +16086,12 @@ function rafraichirSaison(){
   document.getElementById("sa-prochaine").innerHTML = c ? `<div><div class="t">COURSE ${S.k + 1} / ${liste.length}</div><div class="c">${echap(c.nom)}</div><div class="d">${echap(c.pays)} · ${c.tours} tours · qualifs puis course</div></div><button class="acc-depart" id="btn-courir-saison" style="width:auto;padding:12px 26px">Courir</button>` : "";
   const ligne = (r, coul, nomT, eq, pts, v, moi) => `<div class="sa-l${moi ? " moi" : ""}"><span class="r">${r}</span><span class="b" style="background:${css(coul)}"></span><span>${echap(nomT)}${eq ? `<div class="e">${echap(eq)}</div>` : ""}</span><span class="v">${v ? v + " 🏆" : ""}</span><span class="pts">${pts}</span></div>`;
   document.getElementById("sa-pilotes").innerHTML = cp0.map((x, i) => ligne(i + 1, coulP(x.n), nomPiloteF1(x.n), (equipeDe(x.n) ? nomEquipe(equipeDe(x.n)) : ""), x.pts, x.v, x.n === "__joueur")).join("");
-  document.getElementById("sa-equipes").innerHTML = classementEquipesF1().map((x, i) => ligne(i + 1, x.e.c, nomEquipe(x.e), x.e.p.map(nomPiloteF1).join(" · "), x.pts, x.v, x.e.p.includes("__joueur"))).join("");
+  document.getElementById("sa-equipes").innerHTML = classementEquipesF1().map((x, i) => ligne(i + 1, x.e.c, nomEquipe(x.e), x.e.p.map(n => nomPiloteF1(n) + " " + ((S.pts || {})[n] || 0) + " pts").join(" · "), x.pts, x.v, x.e.p.includes("__joueur"))).join("");
+  // sous les constructeurs : le top 10 de la dernière course
+  const der = (S.res || [])[S.res.length - 1];
+  document.getElementById("sa-derniere-t").textContent = der ? "DERNIÈRE COURSE · " + der.c.toUpperCase() : "";
+  document.getElementById("sa-derniere").innerHTML = der ? (der.cl || []).slice(0, 10).map((n, i) => ligne(i + 1, coulP(n), nomPiloteF1(n), (equipeDe(n) ? nomEquipe(equipeDe(n)) : ""), "+" + (POINTS_F1[i] || 0), 0, n === "__joueur")).join("") +
+    (der.moi > 10 ? `<div class="aide" style="margin:6px 0 0">Toi : ${der.moi}ᵉ</div>` : "") : "";
   document.getElementById("sa-cal").innerHTML = liste.map((n, i) => { const r = S.res[i];
     return `<div class="${r ? "fait" : i === S.k ? "ici" : ""}"><b>${i + 1}. ${echap(n)}</b>${r ? `🥇 ${echap(nomPiloteF1(r.cl[0]))}<br>toi : ${r.moi}ᵉ` : i === S.k ? "prochaine course" : "&nbsp;"}</div>`; }).join("");
   const meil = (carriere.saisons || []).reduce((a, x) => a && a.rang <= x.rang ? a : x, null);
