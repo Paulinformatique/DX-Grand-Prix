@@ -16049,7 +16049,7 @@ const EQUIPES_F1 = [
   { nom: "Family Respect", p: ["Bryan", "Vito"], c: [0.42, 0.66, 0.90] },
   { nom: "Scuderia Italia", p: ["Giornoe", "Claudio"], c: [0.80, 0.08, 0.10] },
   { nom: "Amarinho", p: ["Zoroh", "Paulnareff"], c: [0.10, 0.50, 0.30] },
-  { nom: "Électro Muscle", p: ["Sonny", "Melkior"], c: [0.98, 0.78, 0.06] },
+  { nom: "Électro Muscle", p: ["Sonny", "Melkior"], c: [0.10, 0.74, 0.72] },
   { nom: "Boxer Team", p: ["Santos", "Zozanesson"], c: [0.93, 0.56, 0.78] },
 ];
 const saisonOuverte = () => postGameOuvert();
@@ -16116,7 +16116,7 @@ function rafraichirSaison(){
   document.getElementById("sa-prochaine").innerHTML = c ? `<div><div class="t">COURSE ${S.k + 1} / ${liste.length}</div><div class="c">${echap(c.nom)}</div><div class="d">${echap(c.pays)} · ${c.tours} tours · qualifs puis course</div></div><button class="acc-depart" id="btn-courir-saison" style="width:auto;padding:12px 26px">Courir</button>` : "";
   const ligne = (r, coul, nomT, eq, pts, v, moi) => `<div class="sa-l${moi ? " moi" : ""}"><span class="r">${r}</span><span class="b" style="background:${css(coul)}"></span><span>${echap(nomT)}${eq ? `<div class="e">${echap(eq)}</div>` : ""}</span><span class="v">${v ? v + " 🏆" : ""}</span><span class="pts">${pts}</span></div>`;
   document.getElementById("sa-pilotes").innerHTML = cp0.map((x, i) => ligne(i + 1, coulP(x.n), nomPiloteF1(x.n), (equipeDe(x.n) ? nomEquipe(equipeDe(x.n)) : ""), x.pts, x.v, x.n === "__joueur")).join("");
-  document.getElementById("sa-equipes").innerHTML = classementEquipesF1().map((x, i) => ligne(i + 1, x.e.c, nomEquipe(x.e), x.e.p.map(n => nomPiloteF1(n) + " " + ((S.pts || {})[n] || 0) + " pts").join(" · "), x.pts, x.v, x.e.p.includes("__joueur"))).join("");
+  document.getElementById("sa-equipes").innerHTML = classementEquipesF1().map((x, i) => ligne(i + 1, x.e.p.includes("__joueur") ? couleurCarriere() : x.e.c, nomEquipe(x.e), x.e.p.map(n => nomPiloteF1(n) + " " + ((S.pts || {})[n] || 0) + " pts").join(" · "), x.pts, x.v, x.e.p.includes("__joueur"))).join("");
   // sous les constructeurs : le top 10 de la dernière course
   const der = (S.res || [])[S.res.length - 1];
   document.getElementById("sa-derniere-t").textContent = der ? "DERNIÈRE COURSE · " + der.c.toUpperCase() : "";
