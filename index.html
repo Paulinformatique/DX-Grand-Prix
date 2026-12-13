@@ -973,6 +973,7 @@ try { (function(){
     <button class="lien" id="tz-onglet-idees">💡 Idées reçues</button>
     <button class="lien" id="tz-onglet-joueurs">👥 Tous les joueurs</button>
     <button class="lien" id="tz-onglet-comptes">☁️ Comptes</button>
+    <button class="lien" id="tz-onglet-carrieres">🏁 Carrières</button>
     <button class="lien" id="tz-actualiser">↻ Actualiser</button>
   </div>
   <div id="tz-contenu" style="width:min(820px,100%);text-align:left"></div>
@@ -15928,6 +15929,17 @@ document.getElementById("btn-retour-actus").onclick = () => { rafraichirMenu(); 
       for (const b of zone.querySelectorAll("[data-mdp]")) b.onclick = () => {
         if (!confirm("Donner un nouveau mot de passe provisoire à " + b.dataset.login + " ? Son ancien mot de passe ne marchera plus.")) return;
         window.TCHAT_api && TCHAT_api.envoyer({ t: "c-admin-mdp", id: b.dataset.mdp }); };
+    } else if (onglet === "carrieres"){
+      const l = donnees.carrieres || [];
+      const ligne = x => { const c = x.cr || {};
+        return `<div style="border-top:1px solid var(--trait);padding:7px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <span>${x.enLigne ? "🟢" : "⚪"} <b>${esc(x.nom)}</b> <span class="aide" style="margin:0">#${esc(x.id)}</span><br>
+          <span class="aide" style="margin:0">🏎️ ${esc(c.voiture)} · écurie ${esc(c.ecurie)}</span></span>
+          <span style="text-align:right">Saison ${c.n} · <b style="color:var(--or)">course ${Math.min(c.k + 1, c.tot || 24)} / ${c.tot || 24}</b>${c.prochaine ? " (" + esc(c.prochaine) + ")" : ""}<br>
+          <span class="aide" style="margin:0">${c.rang ? c.rang + "ᵉ du championnat · " + c.pts + " pts" + (c.v ? " · " + c.v + " victoire" + (c.v > 1 ? "s" : "") : "") + (c.leader ? " · leader : " + esc(c.leader) : "") : "pas encore couru cette saison"}${c.dernier ? "<br>dernière course : " + esc(c.dernier) : ""}${c.fini ? "<br>" + c.fini + " saison" + (c.fini > 1 ? "s" : "") + " finie" + (c.fini > 1 ? "s" : "") + " · meilleur " + c.meilleur + "ᵉ" + (c.titres ? " · " + c.titres + " titre" + (c.titres > 1 ? "s" : "") + " 🏆" : "") : ""}${x.maj ? "<br>mis à jour " + quand(x.maj) : ""}</span></span></div>`; };
+      zone.innerHTML = carte(`🏁 ${l.length} joueur${l.length > 1 ? "s" : ""} en mode carrière (les plus avancés d'abord)`,
+        l.length ? l.map(ligne).join("") : `<div class="aide">Personne n'a encore lancé sa carrière.</div>`) +
+        `<p class="aide">Mis à jour quand le joueur est connecté (ses stats partent avec sa partie).</p>`;
     } else if (onglet === "joueurs"){
       const tous = donnees.tous || [], f = (filtre || "").trim().toLowerCase();
       const l = tous.filter(j => !f || j.nom.toLowerCase().includes(f) || String(j.id).includes(f.replace(/[#\s]/g, "")));
@@ -15948,6 +15960,7 @@ document.getElementById("btn-retour-actus").onclick = () => { rafraichirMenu(); 
     document.getElementById("tz-onglet-idees").style.color = onglet === "idees" ? "var(--or)" : "";
     document.getElementById("tz-onglet-joueurs").style.color = onglet === "joueurs" ? "var(--or)" : "";
     document.getElementById("tz-onglet-comptes").style.color = onglet === "comptes" ? "var(--or)" : "";
+    document.getElementById("tz-onglet-carrieres").style.color = onglet === "carrieres" ? "var(--or)" : "";
   }
   let essais = null;
   function demander(){
@@ -15965,6 +15978,7 @@ document.getElementById("btn-retour-actus").onclick = () => { rafraichirMenu(); 
   document.getElementById("tz-onglet-donnees").onclick = () => { onglet = "donnees"; rendre(); };
   document.getElementById("tz-onglet-idees").onclick = () => { onglet = "idees"; rendre(); };
   document.getElementById("tz-onglet-joueurs").onclick = () => { onglet = "joueurs"; rendre(); };
+  document.getElementById("tz-onglet-carrieres").onclick = () => { onglet = "carrieres"; rendre(); };
   document.getElementById("tz-actualiser").onclick = demander;
   document.getElementById("btn-retour-trapezoidu").onclick = () => { rafraichirMenu(); montrer("ecran-accueil"); };
 }
@@ -16103,6 +16117,17 @@ document.getElementById("btn-recommencer-saison").onclick = () => {
   montrerAccueilSaison(true); document.getElementById("ecran-saison").scrollTop = 0; };
 setInterval(() => { const b = document.getElementById("btn-saison"); if (!b) return; const o = saisonOuverte(); b.style.display = o ? "" : "none";
   const col = b.parentNode; if (col) col.classList.toggle("serre", [...col.children].filter(x => x.style.display !== "none").length > 5); }, 1000);
+// pour l'espace Trapezoidu : où en est la carrière de ce joueur
+function resumeCarriere(){
+  try {
+    if (!carriere.ecurieF1 && !(carriere.saisons || []).length) return null;
+    const S = carriere.saison || { n: 1, k: 0, pts: {} }, cp = classementPilotesF1(), rang = cp.findIndex(x => x.n === "__joueur") + 1, l = carriere.saisons || [];
+    const dernier = (S.res || [])[S.res ? S.res.length - 1 : -1];
+    return { n: S.n || 1, k: S.k || 0, tot: saisonListe().length, rang: S.k > 0 ? rang : null, pts: (S.pts || {}).__joueur || 0, v: (S.v || {}).__joueur || 0,
+      ecurie: nomEcurie(), voiture: (VOITURES[voitureCarriere()] || {}).nom || "", fini: l.length, meilleur: l.length ? Math.min(...l.map(x => x.rang)) : null,
+      titres: l.filter(x => x.rang === 1).length, prochaine: saisonListe()[S.k] || "", dernier: dernier ? dernier.c + " " + dernier.moi + "ᵉ" : "", leader: S.k > 0 ? nomPiloteF1(cp[0].n) : "" };
+  } catch (e) { return null; }
+}
 const meilleureSaisonTxt = f => { const l = (carriere.saisons || []); if (!l.length) return "pas encore de saison finie"; return f(l); };
 
 const PRIME_DEFI = 50e6;
@@ -18501,7 +18526,7 @@ requestAnimationFrame(boucle);
       return { courses: ouvertes, coursesTotal: n, p2, voitures: carriere.possedees.length, voituresTotal: VOITURES.length,
                voiture: (VOITURES[carriere.voiture] || {}).nom || "", liste: carriere.possedees.map(i => (VOITURES[i] || {}).nom).filter(Boolean),
                jouees: carriere.stats.courses, podiums: carriere.stats.podiums, victoires: carriere.stats.victoires,
-               argent: Math.round(carriere.argent || 0), defis: Object.keys(carriere.defisFaits || {}) };
+               argent: Math.round(carriere.argent || 0), defis: Object.keys(carriere.defisFaits || {}), cr: resumeCarriere() };
     } catch (e) { return null; }
   }
   // dans quel groupe multijoueur je suis (pour que mes amis puissent regarder ma course)
