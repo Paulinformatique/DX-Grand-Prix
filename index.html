@@ -420,6 +420,14 @@ try { (function(){
   #btn-saison.acc2-tuile{border-color:#6a1a28;background:linear-gradient(165deg,#3a0f16 0%,#160c0e 100%)}
   /* six tuiles dans la colonne : un peu moins hautes */
   .acc2-col.serre .acc2-tuile{aspect-ratio:1/.7}
+  .sa-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(100%,1040px);margin-top:8px}
+  @media (max-width:760px){ .sa-slots{grid-template-columns:1fr} }
+  .sa-slot{background:#141b26;border:1px solid var(--trait);border-top:4px solid var(--c);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-height:170px}
+  .sa-slot.vide{border-top-style:dashed;opacity:.85}
+  .sa-slot-n{font-size:11px;letter-spacing:.14em;color:#8fa0b6;font-weight:700}
+  .sa-slot-t{font:800 20px Bahnschrift,sans-serif;letter-spacing:.03em}
+  .sa-slot-d{font-size:13px;line-height:1.5;color:#c6cfdb;flex:1}
+  .sa-slot-b{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .sa-intro{width:min(100%,720px);background:#141b26;border:1px solid var(--trait);border-left:4px solid #e8283f;border-radius:10px;padding:18px 20px;margin-top:6px}
   .sa-intro p{margin:0 0 10px;line-height:1.55;color:#c9d2de;font-size:15px}
   .sa-intro ul{margin:0 0 12px;padding-left:20px;line-height:1.6;color:#c9d2de;font-size:14px}
@@ -992,6 +1000,7 @@ try { (function(){
 <div class="ecran cache" id="ecran-saison" style="justify-content:flex-start">
   <div class="sstitre" id="sa-sstitre">Mode carrière</div>
   <h1 id="sa-h1">LA SAISON</h1>
+  <div class="sa-slots" id="sa-slots" style="display:none"></div>
   <div class="sa-intro" id="sa-accueil" style="display:none">
     <p><b>Le mode carrière</b>, c'est une vraie saison de <b>24 Grands Prix</b>, comme en F1, avec tous les adversaires à <b class="pad-or">115 %</b>, sauf à SteelBallSon et Kujota (<b class="pad-or">120 %</b>) et à Vozinhato (<b class="pad-or">125 %</b>, le niveau de Vozinhato 2). Les courses sont en version DX PART 2, Gyro compris.</p>
     <ul>
@@ -1018,7 +1027,7 @@ try { (function(){
   <div id="sa-cal" class="sa-cal"></div>
   <p class="aide" id="sa-note"></p>
   </div>
-  <div class="rangee"><button class="lien" id="btn-retour-saison">← Retour</button><button class="lien" id="btn-recommencer-saison">↺ Recommencer ma carrière</button></div>
+  <div class="rangee"><button class="lien" id="btn-retour-saison">← Retour</button><button class="lien" id="btn-slots-saison">📁 Mes carrières</button><button class="lien" id="btn-recommencer-saison">↺ Recommencer cette carrière</button></div>
 </div>
 
 <div class="ecran cache" id="ecran-paddock" style="justify-content:flex-start">
@@ -9675,6 +9684,8 @@ function dessinerClassement(x, y, larg, E){
   if (tri.length > 10){
     const p = tri.findIndex(c => c.joueur), garde = new Set([0, 1, 2]);
     for (let k = Math.max(0, p - 3); k <= Math.min(tri.length - 1, p + 3); k++) garde.add(k);
+    // mode carrière : on voit aussi où est ton coéquipier
+    if (jeu.enSaison && !jeu.multi){ const r = tri.findIndex(c => !c.joueur && c.nom === "Rafa"); if (r >= 0) garde.add(r); }
     lignes = [];
     let prec = -1;
     for (const i of [...garde].sort((a, b) => a - b)){
@@ -9715,12 +9726,12 @@ function dessinerClassement(x, y, larg, E){
     }
 
     { const cc = c.coulUI || c.coul; ctx2.fillStyle = `rgb(${cc.map(v => Math.round(v*255)).join(",")})`;
-      ctx2.fillRect(x + 26*E, ly - 5*E, 4*E, 10*E);
-      if (cc[0] + cc[1] + cc[2] < 0.35){ ctx2.strokeStyle = "rgba(200,208,220,.7)"; ctx2.lineWidth = Math.max(1, E); ctx2.strokeRect(x + 26*E, ly - 5*E, 4*E, 10*E); } }
+      ctx2.fillRect(x + 26*E, ly - 5*E, 4*E, 10*E); }
 
     ctx2.fillStyle = moi ? "#f2b632" : "#c6cfdb";
     ctx2.font = `${moi ? 700 : 400} ${12*E*fz}px Bahnschrift, sans-serif`;
-    ctx2.fillText((c.chatM ? "🐱 " : "") + c.nom + (jeu.multi && jeu.multi.mode === "roi" ? "  👑" + Math.floor(c.roiT || 0) : ""), x + 36*E, ly);
+    if (jeu.enSaison && !jeu.multi && !moi && c.nom === "Rafa") ctx2.fillStyle = "#ffd98a";
+    ctx2.fillText((c.chatM ? "🐱 " : "") + c.nom + (jeu.enSaison && !jeu.multi && !moi && c.nom === "Rafa" ? " 🤝" : "") + (jeu.multi && jeu.multi.mode === "roi" ? "  👑" + Math.floor(c.roiT || 0) : ""), x + 36*E, ly);
 
     if (i > 0){
       // écart affiché rafraîchi quatre fois par seconde : lisible, sans clignoter
@@ -13426,7 +13437,7 @@ function allerClassement(){
   deb.style.display = lst.length ? "" : "none";
   deb.innerHTML = lst.map(t => "🔓 " + t).join("<br>");
   if (jeu.multi) document.getElementById("fin-records").innerHTML = "Les temps marqués ≈ sont ceux des joueurs encore en piste.";
-  document.getElementById("btn-rejouer").style.display = jeu.multi ? "none" : "";
+  document.getElementById("btn-rejouer").style.display = jeu.multi || jeu.enSaison ? "none" : "";
   if (jeu.multi && jeu.joueur && jeu.joueur.elimine) document.getElementById("fin-titre").textContent = "ÉLIMINÉ";
   if (jeu.multi && reseau.dernier) afficherResultatMulti(reseau.dernier); else document.getElementById("fin-multi").style.display = "none";
   majBoutonRevanche();
@@ -13618,7 +13629,7 @@ function terminer(){
     if (p2){ if (r === (carriere.niveau2 || 0)) carriere.niveau2 = (carriere.niveau2 || 0) + 1; }
     else if (r === (carriere.niveau || 0)) carriere.niveau = (carriere.niveau || 0) + 1;
   }
-  if (!essai && jeu.enSaison) try { finCourseSaison(tri, deblocages); } catch (e) { console.warn("saison", e); }
+  if (!essai && jeu.enSaison) try { finCourseSaison(tri, deblocages); rangerF1(); } catch (e) { console.warn("saison", e); }
   if (!essai) try { const nv = verifierDefis(true); for (const d of nv) deblocages.push("🏆 Défi Post-Game : " + d.nom + " · +50 M berries"); } catch (e) { console.warn("défis", e); }
   sauver();
 
@@ -16096,7 +16107,55 @@ function dessinerChoixCarriere(){
   zc.innerHTML = liste.map(([nom, c], k) => `<button data-c="${k}" title="${echap(nom)}" aria-label="${echap(nom)}" class="${ecartCouleur(c, cour) < 0.02 ? "sel" : ""}" style="background:${css(c)}"></button>`).join("");
   for (const b of zc.querySelectorAll("[data-c]")) b.onclick = () => { choixC.c = liste[+b.dataset.c][1].slice(); dessinerChoixCarriere(); };
 }
+/* Trois emplacements de carrière. La carrière en cours vit dans les champs habituels
+   (ecurieF1, ecurieVoiture, ecurieCouleur, saison, saisons) ; les autres sont rangées dans carrieresF1. */
+const NB_CARRIERES = 3, CHAMPS_F1 = ["ecurieF1", "ecurieVoiture", "ecurieCouleur", "saison", "saisons"];
+function slotsF1(){
+  if (!Array.isArray(carriere.carrieresF1) || carriere.carrieresF1.length !== NB_CARRIERES){
+    const l = Array.isArray(carriere.carrieresF1) ? carriere.carrieresF1.slice(0, NB_CARRIERES) : [];
+    while (l.length < NB_CARRIERES) l.push(null);
+    carriere.carrieresF1 = l;
+    if (carriere.slotF1 == null && carriere.ecurieF1){ carriere.slotF1 = 0; }
+  }
+  return carriere.carrieresF1;
+}
+const capturerF1 = () => { const o = {}; for (const k of CHAMPS_F1) if (carriere[k] !== undefined) o[k] = JSON.parse(JSON.stringify(carriere[k])); return o; };
+// la carrière en cours est recopiée dans son emplacement (après chaque course, chaque choix)
+function rangerF1(){ const l = slotsF1(); if (carriere.slotF1 != null && carriere.ecurieF1) l[carriere.slotF1] = capturerF1(); }
+function chargerF1(i){
+  rangerF1(); const l = slotsF1();
+  for (const k of CHAMPS_F1) delete carriere[k];
+  if (l[i]) Object.assign(carriere, JSON.parse(JSON.stringify(l[i])));
+  carriere.slotF1 = i;
+}
+function resumeSlotF1(o){
+  if (!o || !o.ecurieF1) return null;
+  const S = o.saison || { n: 1, k: 0, pts: {} }, pts = S.pts || {};
+  const noms = ["__joueur", ...PILOTES.map(p => p.nom)], rang = 1 + noms.filter(n => n !== "__joueur" && (pts[n] || 0) > (pts.__joueur || 0)).length;
+  const l = o.saisons || [];
+  return { ecurie: o.ecurieF1, voiture: (VOITURES[o.ecurieVoiture] || VOITURES[0]).nom, coul: o.ecurieCouleur || couleurOrigine(o.ecurieVoiture || 0),
+    n: S.n || 1, k: S.k || 0, pts: pts.__joueur || 0, rang: S.k > 0 ? rang : null, fini: l.length, titres: l.filter(x => x.rang === 1).length };
+}
+function montrerSlotsF1(){
+  rangerF1();
+  const l = slotsF1(), z = document.getElementById("sa-slots"), css = c => `rgb(${c.map(v => Math.round(v * 255)).join(",")})`, esc = t => String(t).replace(/[&<>"]/g, "");
+  document.getElementById("sa-accueil").style.display = "none"; document.getElementById("sa-corps").style.display = "none"; z.style.display = "";
+  document.getElementById("btn-recommencer-saison").style.display = "none"; document.getElementById("btn-slots-saison").style.display = "none";
+  document.getElementById("sa-h1").textContent = "MODE CARRIÈRE"; document.getElementById("sa-sstitre").textContent = "Tes carrières · " + NB_CARRIERES + " sauvegardes";
+  const n = saisonListe().length;
+  z.innerHTML = l.map((o, i) => { const r = resumeSlotF1(o);
+    return `<div class="sa-slot${r ? "" : " vide"}" style="--c:${r ? css(r.coul) : "#3d4c63"}"><div class="sa-slot-n">CARRIÈRE ${i + 1}</div>` +
+      (r ? `<div class="sa-slot-t">${esc(r.ecurie)}</div><div class="sa-slot-d">🏎️ ${esc(r.voiture)}<br>Saison ${r.n} · course ${Math.min(r.k + 1, n)} / ${n}${r.rang ? " · " + r.rang + "ᵉ, " + r.pts + " pts" : ""}${r.fini ? "<br>" + r.fini + " saison" + (r.fini > 1 ? "s" : "") + " finie" + (r.fini > 1 ? "s" : "") + (r.titres ? " · " + r.titres + " titre" + (r.titres > 1 ? "s" : "") + " 🏆" : "") : ""}</div>
+        <div class="sa-slot-b"><button class="acc-depart" data-jouer="${i}" style="width:auto;padding:9px 20px;font-size:16px">Continuer</button><button class="lien" data-suppr="${i}">🗑 Supprimer</button></div>`
+       : `<div class="sa-slot-t">Emplacement libre</div><div class="sa-slot-d">Une nouvelle écurie, une voiture, une couleur.</div><div class="sa-slot-b"><button class="acc-depart" data-nouv="${i}" style="width:auto;padding:9px 20px;font-size:16px">Nouvelle carrière</button></div>`) + `</div>`; }).join("");
+  for (const b of z.querySelectorAll("[data-jouer]")) b.onclick = () => { chargerF1(+b.dataset.jouer); sauver(); z.style.display = "none"; montrerAccueilSaison(false); rafraichirSaison(); document.getElementById("ecran-saison").scrollTop = 0; };
+  for (const b of z.querySelectorAll("[data-nouv]")) b.onclick = () => { chargerF1(+b.dataset.nouv); z.style.display = "none"; montrerAccueilSaison(true); document.getElementById("ecran-saison").scrollTop = 0; };
+  for (const b of z.querySelectorAll("[data-suppr]")) b.onclick = () => { const i = +b.dataset.suppr, r = resumeSlotF1(l[i]);
+    if (!confirm("Supprimer la carrière " + (i + 1) + (r ? " (" + r.ecurie + ")" : "") + " ? Elle sera perdue (les défis déjà réussis restent).")) return;
+    l[i] = null; if (carriere.slotF1 === i){ for (const k of CHAMPS_F1) delete carriere[k]; carriere.slotF1 = null; } sauver(); montrerSlotsF1(); };
+}
 function montrerAccueilSaison(oui){
+  document.getElementById("sa-slots").style.display = "none"; document.getElementById("btn-slots-saison").style.display = "";
   document.getElementById("sa-accueil").style.display = oui ? "" : "none"; document.getElementById("sa-corps").style.display = oui ? "none" : "";
   document.getElementById("btn-recommencer-saison").style.display = oui ? "none" : "";
   document.getElementById("sa-h1").textContent = oui ? "MODE CARRIÈRE" : "LA SAISON";
@@ -16104,17 +16163,18 @@ function montrerAccueilSaison(oui){
     choixC = { v: (carriere.possedees || [0]).includes(carriere.ecurieVoiture) ? carriere.ecurieVoiture : carriere.voiture, c: null }; dessinerChoixCarriere(); }
 }
 function ouvrirSaison(){ if (!saisonOuverte()) return;
-  const debut = !carriere.ecurieF1 || carriere.ecurieVoiture == null; montrerAccueilSaison(debut); if (!debut) rafraichirSaison();
-  montrer("ecran-saison"); document.getElementById("ecran-saison").scrollTop = 0; }
+  slotsF1(); montrerSlotsF1(); montrer("ecran-saison"); document.getElementById("ecran-saison").scrollTop = 0; }
 document.getElementById("btn-lancer-carriere").onclick = () => {
   const nom = document.getElementById("sa-nom-ecurie").value.replace(/[<>"&]/g, "").replace(/\s+/g, " ").trim().slice(0, 24) || "DX Racing";
   carriere.ecurieF1 = nom; carriere.ecurieVoiture = choixC.v; carriere.ecurieCouleur = (choixC.c || maCouleurVoiture(choixC.v)).slice(); const S = carriere.saison; carriere.saison = { n: (S && S.n) || 1, k: 0, pts: {}, v: {}, res: [] };
-  sauver(); montrerAccueilSaison(false); rafraichirSaison(); document.getElementById("ecran-saison").scrollTop = 0; };
+  if (carriere.slotF1 == null){ const l = slotsF1(); let i = l.findIndex(x => !x); if (i < 0) i = 0; carriere.slotF1 = i; }
+  rangerF1(); sauver(); montrerAccueilSaison(false); rafraichirSaison(); document.getElementById("ecran-saison").scrollTop = 0; };
 document.getElementById("btn-saison").onclick = ouvrirSaison;
+document.getElementById("btn-slots-saison").onclick = () => { montrerSlotsF1(); document.getElementById("ecran-saison").scrollTop = 0; };
 document.getElementById("btn-retour-saison").onclick = () => { rafraichirMenu(); montrer("ecran-accueil"); };
 document.getElementById("btn-recommencer-saison").onclick = () => {
   const S = saisonEtat();
-  if (S.k > 0 && !confirm("Recommencer ta carrière ? La saison en cours (" + S.k + " course" + (S.k > 1 ? "s" : "") + ") est effacée ; les saisons déjà finies restent.")) return;
+  if (S.k > 0 && !confirm("Recommencer cette carrière ? La saison en cours (" + S.k + " course" + (S.k > 1 ? "s" : "") + ") est effacée ; les saisons déjà finies restent.")) return;
   montrerAccueilSaison(true); document.getElementById("ecran-saison").scrollTop = 0; };
 setInterval(() => { const b = document.getElementById("btn-saison"); if (!b) return; const o = saisonOuverte(); b.style.display = o ? "" : "none";
   const col = b.parentNode; if (col) col.classList.toggle("serre", [...col.children].filter(x => x.style.display !== "none").length > 5); }, 1000);
@@ -17071,10 +17131,16 @@ document.getElementById("btn-menu").onclick = () => {
     cacherTout(); preparerCourse(jeu.circuit); return; }
   if (jeu.multi){ multiRetourGroupe(); return; }
   jeu.phase = "menu"; rafraichirMenu();
-  if (jeu.enSaison && saisonOuverte()){ rafraichirSaison(); montrer("ecran-saison"); } else montrer("ecran-accueil");
+  if (jeu.enSaison && saisonOuverte()){ montrerAccueilSaison(false); rafraichirSaison(); montrer("ecran-saison"); } else montrer("ecran-accueil");
 };
 document.getElementById("btn-reprendre").onclick = () => { if (jeu.multi && jeu.pauseMulti){ jeu.pauseMulti = false; cacherTout(); } else basculerPause(); };
-function recommencerCourse(){ moteurSonore(false); cacherTout(); preparerCourse(jeu.circuit); }
+function recommencerCourse(){
+  // mode carrière : on repart d'avant les qualifs ; une course finie (déjà comptée) ne se recommence pas
+  if (jeu.enSaison && !jeu.multi){
+    if (saisonListe()[saisonEtat().k] !== CIRCUITS[jeu.circuit].nom) return;
+    jeu.qSolo = true; jeu.qSoloFini = false; jeu.grilleSaison = null; document.getElementById("btn-menu").textContent = "Menu";
+  }
+  moteurSonore(false); cacherTout(); preparerCourse(jeu.circuit); }
 document.getElementById("btn-recommencer-course").onclick = recommencerCourse;
 document.getElementById("btn-abandon").onclick = () => {
   if (jeu.multi){ moteurSonore(false); envoyerTous({ type: "abandon", id: reseau.moi }); multiRetourGroupe(); return; }
