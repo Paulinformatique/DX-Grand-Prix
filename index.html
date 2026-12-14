@@ -7451,7 +7451,7 @@ function preparerCourse(indexCircuit){
       }
     }
     // DX PART 2 : la vitesse des adversaires (100 % à Jozuki 2, 125 % à Vozinhato 2)
-    if (p2){ const kv = (jeu.enSaison ? vitesseSaison(def.nom) * (1 + formeF1(p.nom) + specF1(p.nom, def.nom) + (jeu.qSolo && boostQualifF1() === p.nom ? 0.05 : 0)) : vitesseP2(rangC)) / 100; a.R.vmax *= kv; a.R.puissance *= kv; }
+    if (p2){ const kv = (jeu.enSaison ? vitesseSaison(def.nom) * (1 + formeF1(p.nom) + specF1(p.nom, def.nom) + (boostQualifF1() === p.nom ? (jeu.qSolo ? 0.05 : 0.01) : 0)) : vitesseP2(rangC)) / 100; a.R.vmax *= kv; a.R.puissance *= kv; }
     if (enM3) a.plafondMulti = vitesseMaxGrille() * 1.01;     // comme à Jozuki : à peine plus vite que la M3
     if (a.plafondMulti){
       if (a.R.vmax > a.plafondMulti){ const f = a.plafondMulti / a.R.vmax; a.R.vmax *= f; a.R.puissance *= f; }
@@ -16072,7 +16072,7 @@ function formeF1(nom){
   }
   return S.forme[nom] || 0;
 }
-// aux qualifs seulement : une chance sur deux qu'un des 19 adversaires, au hasard, ait +5 % (tiré une fois par Grand Prix)
+// une chance sur deux qu'un des 19 adversaires, au hasard, ait +5 % aux qualifs puis +1 % en course (tiré une fois par Grand Prix)
 function boostQualifF1(){
   const S = carriere.saison;
   if (!S || typeof S !== "object") return null;
