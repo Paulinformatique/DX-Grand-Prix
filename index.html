@@ -9955,6 +9955,7 @@ function voitureParIdK(id){
 }
 function zaWarudo(dt){
   if (!piste || !piste.def || piste.def.nom !== "Kujota") return null;
+  if (jeu.qSolo && !jeu.multi && !jeu.zw) return null;       // les qualifs du mode carrière : pas d'arrêt du temps
   const srv = surServeurK(), suiveur = !!jeu.multi && !srv;       // un joueur relié au serveur : il suit le serveur
   if (suiveur && !(typeof reseau !== "undefined" && reseau.serveur)) return null;       // (pair-à-pair : pas d'arrêt du temps)
   if (!srv && !jeu.joueur) return null;
@@ -10998,6 +10999,7 @@ const latTroll = () => { const u = ((jeu.chrono % CYCLE_T) + CYCLE_T) % CYCLE_T,
 function pontEffondre(){
   if (!estThor()) return false;
   if (jeu.effondreT != null) return true;
+  if (jeu.qSolo && !jeu.multi) return false;          // les qualifs du mode carrière : le pont tient
   if (jeu.phase !== "course" || typeof leaderCourse !== "function") return false;
   const T = leaderCourse(), L = piste.longueur; if (!T || T.tour !== toursEvt() - 1 || T.s == null) return false;
   const s = ((T.s % L) + L) % L;
@@ -11313,7 +11315,7 @@ function dansOeil(v){ const L = piste.longueur, c = ((jeu.chrono * V_OEIL) % L +
 function etatTsunami(){
   if (!estEasy()) return null;
   const S = sitesEasy(), L = piste.longueur;
-  if (jeu.phase === "course" && typeof leaderCourse === "function" && jeu.tsunamiC == null){
+  if (jeu.phase === "course" && typeof leaderCourse === "function" && jeu.tsunamiC == null && !(jeu.qSolo && !jeu.multi)){
     const T = leaderCourse();
     if (T && T.tour === toursEvt() - 1 && T.s != null){
       const s = ((T.s % L) + L) % L;
