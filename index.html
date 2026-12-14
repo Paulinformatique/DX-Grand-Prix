@@ -7451,7 +7451,7 @@ function preparerCourse(indexCircuit){
       }
     }
     // DX PART 2 : la vitesse des adversaires (100 % à Jozuki 2, 125 % à Vozinhato 2)
-    if (p2){ const kv = (jeu.enSaison ? vitesseSaison(def.nom) : vitesseP2(rangC)) / 100; a.R.vmax *= kv; a.R.puissance *= kv; }
+    if (p2){ const kv = (jeu.enSaison ? vitesseSaison(def.nom) * (1 + formeF1(p.nom) + specF1(p.nom, def.nom)) : vitesseP2(rangC)) / 100; a.R.vmax *= kv; a.R.puissance *= kv; }
     if (enM3) a.plafondMulti = vitesseMaxGrille() * 1.01;     // comme à Jozuki : à peine plus vite que la M3
     if (a.plafondMulti){
       if (a.R.vmax > a.plafondMulti){ const f = a.plafondMulti / a.R.vmax; a.R.vmax *= f; a.R.puissance *= f; }
@@ -7511,6 +7511,9 @@ function preparerCourse(indexCircuit){
   if (jeu.enSaison && !jeu.multi) for (const v of jeu.voitures) if (!v.joueur)
     v.grosseErreur = Math.random() < CHANCE_ERREUR_SAISON ? (jeu.qSolo ? { s: piste.longueur * (0.1 + Math.random() * 0.8), sortie: true }
       : { s: piste.longueur * (0.6 + Math.random() * Math.max(0.5, toursCourse() - 1.2)) }) : null;
+  // en qualifs : 5 % de chances d'une petite erreur (0,2 à 0,6 s perdues dans un virage)
+  if (jeu.enSaison && !jeu.multi && jeu.qSolo) for (const v of jeu.voitures) if (!v.joueur)
+    v.petiteErreur = Math.random() < 0.05 ? { s: piste.longueur * (0.1 + Math.random() * 0.8) } : null;
   // mode carrière : les qualifs, tout le monde au départ du tour lancé, en fantômes
   if (jeu.qSolo && jeu.enSaison && !jeu.multi){ placerQualif(); for (const v of jeu.voitures) if (v !== jeu.joueur) v.fantomeA = 0.42; }
 }
@@ -7859,6 +7862,9 @@ function majIA(v, dt){
       }
       v.prochaineErreur = v.s + piste.longueur * (0.5 + Math.random() * 2 * (4 + 8 * (v.avancee || 0)));
     }
+  }
+  if (v.petiteErreur && jeu.phase === "course" && v.s > v.petiteErreur.s && !dehors && Math.abs(auPoint(piste, v.s + 8).courbure) > 0.004){
+    changerVitesse(v, -(9 + Math.random() * 7), 0.35); v.erreur = Math.max(v.erreur || 0, 0.6); v.petiteErreur = null;
   }
   // mode carrière : la grosse erreur (tête-à-queue dans l'herbe à la sortie d'un virage)
   if (v.grosseErreur && jeu.phase === "course" && v.s > v.grosseErreur.s && !dehors){
@@ -16044,6 +16050,28 @@ function recompterSaison(S){
 }
 const PRIMES_SAISON = [250e6, 180e6, 140e6, 110e6, 90e6, 70e6];
 const VITESSE_SAISON = 115;            // la vitesse des adversaires : 115 %, sauf SteelBallSon et Kujota (120 %) et Vozinhato (125 %)
+// les circuits de chacun : +2 % (pas de circuit où ils sont moins bons)
+const SPEC_F1 = {
+  Kaimaxus: ["Kujota", "Vozinhato"], Bastiet: ["Bakou", "Madring"], Kevin: ["Monocoule", "Fumbulane"], Rogeo: ["Sbah", "Jugado"],
+  Roucky: ["Piami", "SteelBallSon"], AliBeurreton: ["Bafisson", "Easydort"], Jackson: ["Invincible", "Odysseus"], Ronin: ["Jozuki", "BlocusHexa"],
+  Bryan: ["Etroifte", "Bloadboort"], Vito: ["LaParuna", "Pogbaco"], Giornoe: ["Bonzi", "Cristiano"], Claudio: ["Bonzi", "Sbah"],
+  Zoroh: ["Soopney", "Vozinhato"], Paulnareff: ["Pogbaco", "Madring"], Sonny: ["Thorson", "SteelBallSon"], Melkior: ["Etroifte", "Fumbulane"],
+  Santos: ["Cristiano", "Jugado"], Zozanesson: ["Bloadboort", "Easydort"], Rafa: ["Jozuki", "Odysseus"],
+};
+const specF1 = (nom, circuit) => (SPEC_F1[nom] || []).includes(circuit) ? 0.02 : 0;
+/* La forme du week-end : tirée avant chaque Grand Prix (la même aux qualifs et à la course),
+   entre -1 % et +1 %, la moitié de celle d'avant reste (des séries). Kaimaxus : -0,3 % à +1 %. */
+function formeF1(nom){
+  const S = carriere.saison;
+  if (!S || typeof S !== "object") return 0;
+  if (S.formeK !== S.k || !S.forme){
+    const av = S.forme || {}, f = {};
+    for (const p of PILOTES){ const bas = p.nom === "Kaimaxus" ? -0.003 : -0.01;
+      f[p.nom] = Math.round(Math.max(bas, Math.min(0.01, 0.5 * (av[p.nom] || 0) + (Math.random() - 0.5) * 0.02)) * 10000) / 10000; }
+    S.forme = f; S.formeK = S.k;
+  }
+  return S.forme[nom] || 0;
+}
 const vitesseSaison = nom => nom === "Vozinhato" ? 125 : nom === "SteelBallSon" || nom === "Kujota" ? 120 : VITESSE_SAISON;
 const EQUIPES_F1 = [
   { nom: "DX Racing", p: ["__joueur", "Rafa"], c: [0.95, 0.71, 0.20] },
@@ -16152,7 +16180,7 @@ function rafraichirSaison(){
   const coulP = n => { if (n === "__joueur") return couleurCarriere(); const p = PILOTES.find(q => q.nom === n); return p ? (COULEUR_UI[n] || couleurPilote(p)) : [0.5, 0.5, 0.5]; };
   const fini = (carriere.saisons || []).length;
   document.getElementById("sa-sstitre").textContent = "Mode carrière · saison " + S.n;
-  document.getElementById("sa-intro").innerHTML = `Ta voiture : <b class="pad-or">${(VOITURES[voitureCarriere()] || VOITURES[0]).nom}</b> · écurie <b>${nomEcurie().replace(/[&<>"]/g, "")}</b><br>${liste.length} Grands Prix, version DX PART 2 (Gyro compris), adversaires à <b class="pad-or">${VITESSE_SAISON} %</b> (120 % à SteelBallSon et Kujota, 125 % à Vozinhato). Points aux quinze premiers (25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1). Des qualifs avant chaque course font la grille. Primes de fin de saison, pilotes et constructeurs : <b class="pad-or">250 M</b> au champion, 180 M, 140 M, 110 M, 90 M, 70 M (les deux titres : 500 M).`;
+  document.getElementById("sa-intro").innerHTML = `Ta voiture : <b class="pad-or">${(VOITURES[voitureCarriere()] || VOITURES[0]).nom}</b> · écurie <b>${nomEcurie().replace(/[&<>"]/g, "")}</b><br>${liste.length} Grands Prix, version DX PART 2 (Gyro compris), adversaires à <b class="pad-or">${VITESSE_SAISON} %</b> (120 % à SteelBallSon et Kujota, 125 % à Vozinhato). Points aux quinze premiers (25, 20, 16, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1). Des qualifs avant chaque course font la grille. Chaque pilote a ses deux circuits fétiches (+2 %) et une forme qui change d'un Grand Prix à l'autre. Primes de fin de saison, pilotes et constructeurs : <b class="pad-or">250 M</b> au champion, 180 M, 140 M, 110 M, 90 M, 70 M (les deux titres : 500 M).`;
   const nom = liste[S.k], c = CIRCUITS.find(x => x.nom === nom && !x.essai);
   const cp0 = classementPilotesF1(), rang0 = cp0.findIndex(x => x.n === "__joueur") + 1;
   document.getElementById("sa-prochaine").innerHTML = c ? `<div><div class="t">COURSE ${S.k + 1} / ${liste.length}</div><div class="c">${echap(c.nom)}</div><div class="d">${echap(c.pays)} · ${c.tours} tours · qualifs puis course</div></div><button class="acc-depart" id="btn-courir-saison" style="width:auto;padding:12px 26px">Courir</button>` : "";
