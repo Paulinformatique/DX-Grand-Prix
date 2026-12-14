@@ -455,6 +455,32 @@ try { (function(){
   .sa-l .pts{font-weight:800;min-width:44px;text-align:right}
   .sa-l .v{font-size:11px;color:#8fa0b6;min-width:30px;text-align:right;white-space:nowrap}
   .pts-f1{color:#f5c542;font-weight:800;font-size:12px;margin-left:6px} .sa-gain{color:#f5c542;font-weight:700;font-size:.72em;margin-right:8px;opacity:.9} .sa-f{font-weight:800;font-size:11px;margin-right:2px} .sa-f.up{color:#2fbf71} .sa-f.down{color:#e8494f}
+  .aw-corps{width:min(100%,1040px);display:flex;flex-direction:column;gap:18px}
+  .aw-corps h3{margin:6px 0 2px;font-size:13px;letter-spacing:.14em;color:var(--or)}
+  .aw-podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px;align-items:end}
+  .aw-podium>div{background:linear-gradient(180deg,#1d2636,#121822);border:1px solid var(--trait);border-radius:10px;padding:14px 10px;text-align:center}
+  .aw-podium>.p1{border-color:#f2b632;box-shadow:0 0 24px rgba(242,182,50,.25);padding:22px 10px}
+  .aw-podium .rg{font:800 30px Bahnschrift,sans-serif;color:var(--or)} .aw-podium .p2 .rg{color:#cfd6df} .aw-podium .p3 .rg{color:#d08a4a}
+  .aw-podium .nm{font:800 19px Bahnschrift,sans-serif;margin-top:4px} .aw-podium .sb{font-size:12px;color:#8fa0b6;margin-top:3px}
+  .aw-cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+  .aw-carte{background:#141b26;border:1px solid var(--trait);border-radius:9px;padding:10px 12px;display:grid;grid-template-columns:34px minmax(0,1fr);gap:2px 8px;align-items:center}
+  .aw-carte.moi{border-color:#f2b632;background:rgba(242,182,50,.10)}
+  .aw-carte .ic{grid-row:span 3;font-size:24px;text-align:center}
+  .aw-carte .ti{font-size:11px;letter-spacing:.1em;color:#8fa0b6;font-weight:700;text-transform:uppercase}
+  .aw-carte .qui{font:800 16px Bahnschrift,sans-serif;display:flex;align-items:center;gap:6px} .aw-carte .qui i{display:inline-block;width:4px;height:14px;border-radius:2px}
+  .aw-carte .de{font-size:12px;color:#c6cfdb}
+  .aw-tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .aw-tuiles>div{background:#141b26;border:1px solid var(--trait);border-radius:9px;padding:9px 11px}
+  .aw-tuiles b{display:block;font:800 22px Bahnschrift,sans-serif;color:#fff} .aw-tuiles span{font-size:11px;color:#8fa0b6;letter-spacing:.06em}
+  .aw-tuiles small{display:block;font-size:11px;color:#c6cfdb;margin-top:2px}
+  .aw-duels{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}
+  .aw-duels>div{background:#141b26;border:1px solid var(--trait);border-radius:8px;padding:7px 10px;font-size:13px}
+  .aw-duels>div.moi{border-color:#f2b632} .aw-duels .eq{font-size:11px;color:#8fa0b6;letter-spacing:.08em;text-transform:uppercase}
+  .aw-table-w{overflow-x:auto} .aw-table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+  .aw-table th{font-size:11px;color:#8fa0b6;letter-spacing:.06em;text-align:right;padding:5px 6px;font-weight:700} .aw-table th:nth-child(2){text-align:left}
+  .aw-table td{padding:5px 6px;text-align:right;border-top:1px solid rgba(255,255,255,.05)} .aw-table td:nth-child(2){text-align:left;font-weight:700}
+  .aw-table tr.moi td{background:rgba(242,182,50,.12);color:#fff}
+  @media (max-width:600px){ .aw-podium{grid-template-columns:1fr} .aw-podium>.p1{order:-1} }
   .sa-cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;width:min(100%,1040px)}
   .sa-cal div{background:#141b26;border:1px solid var(--trait);border-radius:7px;padding:6px 8px;font-size:12px;line-height:1.35}
   .sa-cal div b{display:block;font-size:13px}
@@ -998,6 +1024,12 @@ try { (function(){
   <div class="rangee"><button class="lien" id="btn-retour-postgame">← Retour</button></div>
 </div>
 
+<div class="ecran cache" id="ecran-awards" style="justify-content:flex-start">
+  <div class="sstitre" id="aw-sstitre">Mode carrière</div>
+  <h1>LES AWARDS</h1>
+  <div id="aw-corps" class="aw-corps"></div>
+  <div class="rangee"><button class="lien" id="btn-retour-awards">← Retour à la saison</button></div>
+</div>
 <div class="ecran cache" id="ecran-saison" style="justify-content:flex-start">
   <div class="sstitre" id="sa-sstitre">Mode carrière</div>
   <h1 id="sa-h1">LA SAISON</h1>
@@ -1028,7 +1060,7 @@ try { (function(){
   <div id="sa-cal" class="sa-cal"></div>
   <p class="aide" id="sa-note"></p>
   </div>
-  <div class="rangee"><button class="lien" id="btn-retour-saison">← Retour</button><button class="lien" id="btn-slots-saison">📁 Mes carrières</button><button class="lien" id="btn-recommencer-saison">↺ Recommencer cette carrière</button></div>
+  <div class="rangee"><button class="lien" id="btn-retour-saison">← Retour</button><button class="lien" id="btn-slots-saison">📁 Mes carrières</button><button class="lien" id="btn-awards-saison" style="display:none">🏅 Awards</button><button class="lien" id="btn-recommencer-saison">↺ Recommencer cette carrière</button></div>
 </div>
 
 <div class="ecran cache" id="ecran-paddock" style="justify-content:flex-start">
@@ -7864,7 +7896,7 @@ function majIA(v, dt){
     }
   }
   if (v.petiteErreur && jeu.phase === "course" && v.s > v.petiteErreur.s && !dehors && Math.abs(auPoint(piste, v.s + 8).courbure) > 0.004){
-    changerVitesse(v, -(9 + Math.random() * 7), 0.35); v.erreur = Math.max(v.erreur || 0, 0.6); v.petiteErreur = null;
+    changerVitesse(v, -(9 + Math.random() * 7), 0.35); v.erreur = Math.max(v.erreur || 0, 0.6); v.petiteErreur = null; v.nbErr = (v.nbErr || 0) + 1;
   }
   // mode carrière : la grosse erreur (tête-à-queue dans l'herbe à la sortie d'un virage)
   if (v.grosseErreur && jeu.phase === "course" && v.s > v.grosseErreur.s && !dehors){
@@ -7873,7 +7905,7 @@ function majIA(v, dt){
       if (v.grosseErreur.sortie){ v.vlat += -Math.sign(kL) * (11 + Math.random() * 3); v.trouble = Math.max(v.trouble || 0, 2.0); v.erreur = 1.4; }
       else { v.vlat += -Math.sign(kL) * (19 + Math.random() * 5);
         v.trouble = Math.max(v.trouble || 0, 3.2); changerVitesse(v, -(14 + Math.random() * 6), 1.0); v.erreur = 2.5; }
-      v.grosseErreur = null;
+      v.grosseErreur = null; v.nbErr = (v.nbErr || 0) + 1;
     }
   }
   v.erreur = Math.max(0, (v.erreur || 0) - dt);
@@ -13559,7 +13591,8 @@ function finQualifSolo(){
   const temps = v => { if (v.qTemps != null) return v.qTemps; if (v.qT0 == null) return null;
     const ecoule = jeu.chrono - v.qT0, fait = Math.max(1, v.distance); return ecoule + Math.max(0, L - v.distance) / Math.max(15, fait / Math.max(1, ecoule)); };
   const lignes = jeu.voitures.map(v => ({ v, nom: v.joueur ? "__joueur" : v.nom, t: temps(v) })).sort((a, b) => (a.t ?? 1e9) - (b.t ?? 1e9));
-  jeu.grilleSaison = { c: jeu.circuit, ordre: lignes.map(x => x.nom) };
+  jeu.grilleSaison = { c: jeu.circuit, ordre: lignes.map(x => x.nom), qe: jeu.voitures.filter(v => v.nbErr).map(v => v.joueur ? "__joueur" : v.nom),
+    pe: lignes[1] && lignes[0].t != null && lignes[1].t != null ? Math.round((lignes[1].t - lignes[0].t) * 1000) / 1000 : null };
   const moi = lignes.findIndex(x => x.nom === "__joueur") + 1, best = lignes[0].t;
   entetesFin(true);
   const corps = document.getElementById("fin-table"); corps.innerHTML = "";
@@ -13714,7 +13747,7 @@ function basculerPause(){
 
 /* ───────────────────────── 16. LES MENUS ──────────────────────────── */
 
-const ECRANS = ["ecran-saison", "ecran-actus", "ecran-multi", "ecran-paddock", "ecran-accueil","ecran-menu","ecran-garage","ecran-fin","ecran-pause","ecran-atelier", "ecran-joueur", "ecran-maker", "ecran-idees", "ecran-trapezoidu", "ecran-vote"];
+const ECRANS = ["ecran-awards", "ecran-saison", "ecran-actus", "ecran-multi", "ecran-paddock", "ecran-accueil","ecran-menu","ecran-garage","ecran-fin","ecran-pause","ecran-atelier", "ecran-joueur", "ecran-maker", "ecran-idees", "ecran-trapezoidu", "ecran-vote"];
 
 function cacherTout(){
   for (const id of ECRANS) document.getElementById(id).classList.add("cache");
@@ -16164,7 +16197,10 @@ function finCourseSaison(tri, deblocages){
   const nomV = v => v.joueur ? "__joueur" : v.nom;
   tri.forEach((v, i) => { const n = nomV(v); if (i < POINTS_F1.length) S.pts[n] = (S.pts[n] || 0) + POINTS_F1[i]; if (i === 0) S.v[n] = (S.v[n] || 0) + 1; });
   const place = tri.indexOf(jeu.joueur) + 1;
-  S.res.push(jeu.resSaison = { c: nomC, cl: tri.map(nomV), moi: place });
+  const G = jeu.grilleSaison && jeu.grilleSaison.c === jeu.circuit ? jeu.grilleSaison : null;
+  const mtV = jeu.voitures.filter(v => v.meilleur != null).sort((a, b) => a.meilleur - b.meilleur)[0];
+  S.res.push(jeu.resSaison = { c: nomC, cl: tri.map(nomV), moi: place, q: G ? G.ordre.slice() : undefined, qe: G && G.qe && G.qe.length ? G.qe : undefined, pe: G ? G.pe : undefined,
+    mt: mtV ? nomV(mtV) : undefined, e: (() => { const l = jeu.voitures.filter(v => v.nbErr).map(nomV); return l.length ? l : undefined; })() });
   S.k++;
   const cp = classementPilotesF1(), rang = cp.findIndex(x => x.n === "__joueur") + 1;
   if (S.k < liste.length){
@@ -16176,12 +16212,116 @@ function finCourseSaison(tri, deblocages){
   const ce = classementEquipesF1(), rangE = ce.findIndex(x => x.e.p.includes("__joueur")) + 1;
   const primeE = PRIMES_SAISON[rangE - 1] || 0; carriere.argent += primeE;      // les constructeurs : le même barème (les deux titres : 500 M)
   carriere.saisons = (carriere.saisons || []).concat([{ n: S.n, rang, pts: S.pts.__joueur || 0, ecart: rang === 1 && cp[1] ? cp[0].pts - cp[1].pts : null,
-    v: S.v.__joueur || 0, podiums: S.res.filter(r => r.moi <= 3).length, rangE, voit: voitureCarriere(), champion: cp[0].n, equipe: nomEquipe(ce[0].e), t: Date.now() }]).slice(-50);
+    v: S.v.__joueur || 0, podiums: S.res.filter(r => r.moi <= 3).length, rangE, voit: voitureCarriere(), champion: cp[0].n, equipe: nomEquipe(ce[0].e), t: Date.now(),
+    aw: (() => { try { return calculerAwards(S, cp, ce, prime + primeE); } catch (e) { console.warn("awards", e); return null; } })() }]).slice(-50);
+  carriere.saisons.forEach((x, i, l) => { if (i < l.length - 6) delete x.aw; });        // les awards des 6 dernières saisons
+  carriere.awardsVoir = S.n;
   deblocages.unshift(rang === 1 ? "🏆 CHAMPION DU MONDE ! Prime de fin de saison : +" + berries(prime)
     : "🏁 Saison finie : " + rang + "ᵉ du championnat" + (prime ? " · prime +" + berries(prime) : " (prime pour les 6 premiers)"));
   deblocages.push(rangE === 1 ? "🏗️ TITRE CONSTRUCTEURS pour " + nomEcurie() + " ! Prime : +" + berries(primeE)
     : "Constructeurs : " + nomEcurie() + " " + rangE + "ᵉ" + (primeE ? " · prime +" + berries(primeE) : "") + " · champions : " + nomEquipe(ce[0].e));
   carriere.saison = { n: S.n + 1, k: 0, pts: {}, v: {}, res: [], bareme: BAREME_F1 };
+}
+/* ───── Mode carrière : les awards de fin de saison ─────
+   Calculés à la fin de la 24ᵉ course, à partir de chaque résultat (grille, arrivée, meilleur tour, erreurs),
+   et gardés dans l'historique des saisons. */
+function calculerAwards(S, cp, ce, primes){
+  const R = S.res || [], noms = ["__joueur", ...PILOTES.map(p => p.nom)], N = R.length, moitie = Math.floor(N / 2);
+  const st = {}; for (const n of noms) st[n] = { pos: [], grille: [], v: 0, pod: 0, poles: 0, mt: 0, err: 0, pts: 0, dansPts: 0, derniers: 0, quatre: 0, gain: 0,
+    meilGain: null, p1: 0, p2: 0, fin6: 0, serie: 0, serieMax: 0, chelem: 0, spec: 0, top10: 0, polesPerdues: 0, meil: 99, meilC: "", pire: 0, pireC: "" };
+  R.forEach((r, k) => {
+    const cl = r.cl || [], q = r.q || null;
+    cl.forEach((n, i) => { const x = st[n]; if (!x) return; const pl = i + 1, pt = POINTS_F1[i] || 0;
+      x.pos.push(pl); x.pts += pt; if (pt) x.dansPts++; if (pl === 1) x.v++; if (pl <= 3) x.pod++; if (pl <= 10) x.top10++; if (pl === 4) x.quatre++; if (pl === cl.length) x.derniers++;
+      if (k < moitie) x.p1 += pt; else x.p2 += pt; if (k >= N - 6) x.fin6 += pt;
+      x.serie = pl <= 3 ? x.serie + 1 : 0; x.serieMax = Math.max(x.serieMax, x.serie);
+      if (pl < x.meil){ x.meil = pl; x.meilC = r.c; } if (pl > x.pire){ x.pire = pl; x.pireC = r.c; }
+      if (pl === 1 && (SPEC_F1[n] || []).includes(r.c)) x.spec++;
+      if (q){ const g = q.indexOf(n) + 1; if (g > 0){ x.grille.push(g); x.gain += g - pl; if (!x.meilGain || g - pl > x.meilGain.d) x.meilGain = { d: g - pl, g, pl, c: r.c }; } } });
+    if (q && q[0] && st[q[0]]){ st[q[0]].poles++; if (cl[0] !== q[0]) st[q[0]].polesPerdues++; }
+    if (r.mt && st[r.mt]) st[r.mt].mt++;
+    if (q && q[0] && q[0] === cl[0] && r.mt === cl[0] && st[cl[0]]) st[cl[0]].chelem++;
+    for (const n of (r.e || []).concat(r.qe || [])) if (st[n]) st[n].err++;
+  });
+  const moy = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
+  const ecartT = l => { const m = moy(l); return l.length > 1 ? Math.sqrt(l.reduce((a, b) => a + (b - m) ** 2, 0) / l.length) : 99; };
+  const rangDe = n => cp.findIndex(x => x.n === n);
+  // le meilleur selon f (à égalité : le mieux classé au championnat)
+  const meilleur = (f, liste) => { let b = null, bv = -Infinity; for (const n of (liste || noms)){ const v = f(st[n], n); if (v == null || !isFinite(v)) continue;
+    if (v > bv || (v === bv && rangDe(n) < rangDe(b))){ b = n; bv = v; } } return b == null ? null : { n: b, val: bv }; };
+  const aw = [], ajoute = (ic, t, w, d) => { if (w && w.val > 0) aw.push({ ic, t, n: w.n, d: typeof d === "function" ? d(st[w.n], w.val) : d }); };
+  const pl = v => v > 1 ? "s" : "";
+  ajoute("🥇", "Roi des victoires", meilleur(x => x.v), (x, v) => v + " victoire" + pl(v));
+  ajoute("🍾", "Roi des podiums", meilleur(x => x.pod), (x, v) => v + " podium" + pl(v));
+  ajoute("⏱️", "Roi des qualifs", meilleur(x => x.poles), (x, v) => v + " pole" + pl(v));
+  ajoute("⚡", "Le plus rapide en course", meilleur(x => x.mt), (x, v) => v + " meilleur" + pl(v) + " tour" + pl(v));
+  ajoute("👑", "Grand Chelem", meilleur(x => x.chelem), (x, v) => v + " fois pole + victoire + meilleur tour");
+  ajoute("🚀", "La remontada de l'année", meilleur(x => x.meilGain ? x.meilGain.d : null), x => "P" + x.meilGain.g + " → P" + x.meilGain.pl + " à " + x.meilGain.c);
+  ajoute("📈", "Le grand remonteur", meilleur(x => x.gain), (x, v) => "+" + v + " places gagnées sur la saison");
+  const top10 = cp.slice(0, 10).map(x => x.n);
+  { const w = meilleur(x => x.pos.length > 3 ? -ecartT(x.pos) : null, top10); if (w) aw.push({ ic: "🧊", t: "Mr Régulier", n: w.n, d: "toujours autour de la " + (Math.round(moy(st[w.n].pos)) === 1 ? "1ʳᵉ" : Math.round(moy(st[w.n].pos)) + "ᵉ") + " place (± " + (-w.val).toFixed(1) + ")" }); }
+  ajoute("🎯", "Toujours dans les points", meilleur(x => x.dansPts), (x, v) => v + " / " + N + " courses dans les points");
+  ajoute("🔥", "La plus longue série", meilleur(x => x.serieMax), (x, v) => v + " podium" + pl(v) + " d'affilée");
+  ajoute("🌱", "La révélation", meilleur(x => x.p2 - x.p1), (x, v) => x.p1 + " pts → " + x.p2 + " pts (1ʳᵉ / 2ᵉ moitié)");
+  ajoute("🏁", "Le finisseur", meilleur(x => x.fin6), (x, v) => v + " pts sur les 6 dernières courses");
+  ajoute("🗺️", "Le spécialiste", meilleur(x => x.spec), (x, v) => v + " victoire" + pl(v) + " sur ses circuits fétiches");
+  ajoute("📉", "La chute", meilleur(x => x.p1 - x.p2), (x, v) => x.p1 + " pts → " + x.p2 + " pts (1ʳᵉ / 2ᵉ moitié)");
+  ajoute("😤", "Le samedi sans le dimanche", meilleur(x => x.polesPerdues), (x, v) => v + " pole" + pl(v) + " sans la victoire");
+  ajoute("🥔", "Le pied du podium", meilleur(x => x.quatre), (x, v) => v + " fois 4ᵉ");
+  ajoute("💥", "Le casse-cou", meilleur(x => x.err), (x, v) => v + " erreur" + pl(v) + " (courses et qualifs)");
+  ajoute("🐢", "La lanterne rouge", meilleur(x => x.derniers), (x, v) => v + " fois dernier");
+  // les duels de chaque écurie (courses et qualifs)
+  const duels = EQUIPES_F1.map(e => { const [a, b] = e.p; let ca = 0, cb = 0, qa = 0, qb = 0;
+    for (const r of R){ const cl = r.cl || []; const ia = cl.indexOf(a), ib = cl.indexOf(b); if (ia >= 0 && ib >= 0){ if (ia < ib) ca++; else cb++; }
+      if (r.q){ const ja = r.q.indexOf(a), jb = r.q.indexOf(b); if (ja >= 0 && jb >= 0){ if (ja < jb) qa++; else qb++; } } }
+    return { eq: e.nom, a, b, ca, cb, qa, qb, pa: st[a].pts, pb: st[b].pts }; });
+  { const d = duels.filter(x => x.ca + x.cb).sort((x, y) => Math.abs(y.ca - y.cb) - Math.abs(x.ca - x.cb))[0];
+    if (d && d.ca !== d.cb){ const w = d.ca > d.cb ? d.a : d.b; aw.push({ ic: "🥊", t: "Le boss de son écurie", n: w, d: Math.max(d.ca, d.cb) + " – " + Math.min(d.ca, d.cb) + " contre " + nomPiloteF1(d.ca > d.cb ? d.b : d.a) }); } }
+  // ta saison
+  const m = st.__joueur, gq = moy(m.grille), gc = moy(m.pos), dr = duels.find(x => x.a === "__joueur");
+  const moi = { rang: cp.findIndex(x => x.n === "__joueur") + 1, pts: m.pts, v: m.v, pod: m.pod, poles: m.poles, mt: m.mt, dansPts: m.dansPts, n: N, top10: m.top10,
+    gq: gq == null ? null : Math.round(gq * 10) / 10, gc: gc == null ? null : Math.round(gc * 10) / 10, meil: m.meil < 99 ? m.meil : null, meilC: m.meilC, pire: m.pire || null, pireC: m.pireC,
+    gain: m.gain, meilGain: m.meilGain, serie: m.serieMax, err: m.err, chelem: m.chelem, primes: primes || 0,
+    rafa: dr ? { ca: dr.ca, cb: dr.cb, qa: dr.qa, qb: dr.qb } : null, rangE: ce.findIndex(x => x.e.p.includes("__joueur")) + 1 };
+  // le grand tableau
+  const tab = cp.map(x => { const y = st[x.n], g = moy(y.grille), c = moy(y.pos); return [x.n, y.pts, y.v, y.pod, y.poles, y.mt, y.dansPts, g == null ? null : Math.round(g * 10) / 10, c == null ? null : Math.round(c * 10) / 10, y.gain, y.err]; });
+  const vainqueurs = new Set(R.map(r => (r.cl || [])[0]).filter(Boolean)).size;
+  const peMin = R.filter(r => r.pe != null && r.q).sort((a, b) => a.pe - b.pe)[0];
+  return { cp: cp.slice(0, 3).map(x => [x.n, x.pts, x.v]), ce: ce.slice(0, 3).map(x => [nomEquipe(x.e), x.pts, x.e.p]), aw, moi, duels, tab,
+    faits: { vainqueurs, n: N, peMin: peMin ? { c: peMin.c, n: peMin.q[0], pe: peMin.pe } : null, ecart: cp[1] ? cp[0].pts - cp[1].pts : 0 } };
+}
+const coulPiloteF1 = n => { if (n === "__joueur") return couleurCarriere(); const p = PILOTES.find(q => q.nom === n); return p ? (COULEUR_UI[n] || couleurPilote(p)) : [0.5, 0.5, 0.5]; };
+function montrerAwards(n){
+  const sv = (carriere.saisons || []).find(x => x.n === n && x.aw); if (!sv) return;
+  const A = sv.aw, echap = t => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+  const css = c => `rgb(${c.map(v => Math.round(v * 255)).join(",")})`, nm = x => echap(nomPiloteF1(x));
+  const eme = r => r === 1 ? "1ᵉʳ" : r + "ᵉ";
+  const avec = (carriere.saisons || []).filter(x => x.aw);
+  document.getElementById("aw-sstitre").textContent = "Mode carrière · saison " + n;
+  let h = "";
+  if (avec.length > 1) h += `<div class="rangee" style="justify-content:center;flex-wrap:wrap">${avec.map(x => `<button class="lien" data-aw="${x.n}" style="${x.n === n ? "color:var(--or);font-weight:800" : ""}">Saison ${x.n}</button>`).join("")}</div>`;
+  const pod = A.cp.map((x, i) => `<div class="p${i + 1}"><div class="rg">${i + 1}</div><div class="nm" style="color:${x[0] === "__joueur" ? "var(--or)" : "#fff"}">${nm(x[0])}</div><div class="sb">${x[1]} pts · ${x[2]} victoire${x[2] > 1 ? "s" : ""}</div></div>`);
+  h += `<h3>🏆 LE CHAMPIONNAT DU MONDE</h3><div class="aw-podium">${[pod[1] || "<div></div>", pod[0], pod[2] || "<div></div>"].join("")}</div>`;
+  const F = A.faits || {};
+  h += `<p class="aide" style="text-align:center;margin:0">${A.cp[1] ? `${nm(A.cp[0][0])} champion avec <b>${F.ecart} pts</b> d'avance` : ""}${F.vainqueurs ? ` · <b>${F.vainqueurs}</b> ${F.vainqueurs > 1 ? "vainqueurs différents" : "seul vainqueur"} en ${F.n} courses` : ""}${F.peMin ? ` · la pole la plus serrée : ${nm(F.peMin.n)} à ${echap(F.peMin.c)}, pour <b>${F.peMin.pe.toFixed(3)} s</b>` : ""}</p>`;
+  h += `<h3>🏗️ CONSTRUCTEURS</h3><div class="aw-podium">${[1, 0, 2].map(i => { const x = A.ce[i]; return x ? `<div class="p${i + 1}"><div class="rg">${i + 1}</div><div class="nm" style="color:${x[2].includes("__joueur") ? "var(--or)" : "#fff"}">${echap(x[0])}</div><div class="sb">${x[1]} pts · ${x[2].map(nm).join(" & ")}</div></div>` : "<div></div>"; }).join("")}</div>`;
+  h += `<h3>🏅 LES AWARDS</h3><div class="aw-cartes">${A.aw.map(a => `<div class="aw-carte${a.n === "__joueur" ? " moi" : ""}"><div class="ic">${a.ic}</div><div class="ti">${echap(a.t)}</div><div class="qui"><i style="background:${css(coulPiloteF1(a.n))}"></i>${nm(a.n)}</div><div class="de">${echap(a.d)}</div></div>`).join("")}</div>`;
+  const M = A.moi, t = (v, l, sm) => `<div><b>${v}</b><span>${l}</span>${sm ? `<small>${sm}</small>` : ""}</div>`;
+  h += `<h3>🧑‍✈️ TA SAISON</h3><div class="aw-tuiles">` +
+    t(eme(M.rang), "AU CHAMPIONNAT", M.pts + " pts") + t(eme(M.rangE), "CONSTRUCTEURS", echap(nomEcurie())) + t(M.v, "VICTOIRES") + t(M.pod, "PODIUMS") +
+    t(M.poles, "POLES") + t(M.mt, "MEILLEURS TOURS") + t(M.dansPts + " / " + M.n, "DANS LES POINTS") + t(M.top10, "TOP 10") +
+    (M.gq != null ? t(M.gq, "PLACE MOYENNE EN QUALIFS") : "") + (M.gc != null ? t(M.gc, "PLACE MOYENNE EN COURSE") : "") +
+    (M.meil ? t("P" + M.meil, "MEILLEUR RÉSULTAT", echap(M.meilC)) : "") + (M.pire ? t("P" + M.pire, "PIRE RÉSULTAT", echap(M.pireC)) : "") +
+    t((M.gain > 0 ? "+" : "") + M.gain, "PLACES GAGNÉES", "de la grille à l'arrivée") + (M.meilGain && M.meilGain.d > 0 ? t("+" + M.meilGain.d, "MEILLEURE REMONTÉE", "P" + M.meilGain.g + " → P" + M.meilGain.pl + " à " + echap(M.meilGain.c)) : "") +
+    t(M.serie, "PODIUMS D'AFFILÉE") + (M.chelem ? t(M.chelem, "GRANDS CHELEMS") : "") +
+    (M.rafa ? t(M.rafa.ca + " – " + M.rafa.cb, "DUEL CONTRE RAFA", "en course · qualifs " + M.rafa.qa + " – " + M.rafa.qb) : "") +
+    t(berries(M.primes), "PRIMES DE FIN DE SAISON") + `</div>`;
+  h += `<h3>🥊 LES DUELS D'ÉCURIE</h3><div class="aw-duels">${A.duels.map(d => `<div class="${d.a === "__joueur" ? "moi" : ""}"><div class="eq">${echap(d.a === "__joueur" ? nomEcurie() : d.eq)}</div><b>${nm(d.a)}</b> ${d.ca} – ${d.cb} <b>${nm(d.b)}</b> <span style="color:#8fa0b6;font-size:12px">· qualifs ${d.qa} – ${d.qb} · pts ${d.pa} – ${d.pb}</span></div>`).join("")}</div>`;
+  h += `<h3>📊 TOUS LES PILOTES</h3><div class="aw-table-w"><table class="aw-table"><thead><tr><th></th><th>Pilote</th><th>Pts</th><th>Vict.</th><th>Podiums</th><th>Poles</th><th>M. tours</th><th>Dans les pts</th><th>Moy. qualifs</th><th>Moy. course</th><th>Places +/-</th><th>Erreurs</th></tr></thead><tbody>` +
+    A.tab.map((r, i) => `<tr class="${r[0] === "__joueur" ? "moi" : ""}"><td>${i + 1}</td><td><span style="display:inline-block;width:4px;height:12px;border-radius:2px;margin-right:6px;background:${css(coulPiloteF1(r[0]))}"></span>${nm(r[0])}</td>${r.slice(1).map((v, k) => `<td>${v == null ? "—" : k === 8 && v > 0 ? "+" + v : v}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>`;
+  const z = document.getElementById("aw-corps"); z.innerHTML = h;
+  for (const b of z.querySelectorAll("[data-aw]")) b.onclick = () => montrerAwards(+b.dataset.aw);
+  montrer("ecran-awards"); document.getElementById("ecran-awards").scrollTop = 0;
 }
 function rafraichirSaison(){
   const S = saisonEtat(), liste = saisonListe(), echap = t => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
@@ -16217,6 +16357,8 @@ function rafraichirSaison(){
   const meil = (carriere.saisons || []).reduce((a, x) => a && a.rang <= x.rang ? a : x, null);
   document.getElementById("sa-note").textContent = fini ? `${fini} saison${fini > 1 ? "s" : ""} finie${fini > 1 ? "s" : ""} · meilleur résultat : ${meil.rang}ᵉ (${meil.pts} pts)` : "";
   const b = document.getElementById("btn-courir-saison"); if (b) b.onclick = lancerCourseSaison;
+  const ba = document.getElementById("btn-awards-saison"), avecAw = (carriere.saisons || []).filter(x => x.aw);
+  ba.style.display = avecAw.length ? "" : "none"; ba.onclick = () => montrerAwards(avecAw[avecAw.length - 1].n);
 }
 // le choix de la voiture (seulement celles du garage) et de sa couleur
 let choixC = { v: 0, c: null };
@@ -16307,6 +16449,7 @@ document.getElementById("btn-lancer-carriere").onclick = () => {
   if (carriere.slotF1 == null){ const l = slotsF1(); let i = l.findIndex(x => !x); if (i < 0) i = 0; carriere.slotF1 = i; }
   rangerF1(); sauver(); montrerAccueilSaison(false); rafraichirSaison(); document.getElementById("ecran-saison").scrollTop = 0; };
 document.getElementById("btn-saison").onclick = ouvrirSaison;
+document.getElementById("btn-retour-awards").onclick = () => { montrerAccueilSaison(false); rafraichirSaison(); montrer("ecran-saison"); document.getElementById("ecran-saison").scrollTop = 0; };
 document.getElementById("btn-slots-saison").onclick = () => { montrerSlotsF1(); document.getElementById("ecran-saison").scrollTop = 0; };
 document.getElementById("btn-retour-saison").onclick = () => { rafraichirMenu(); montrer("ecran-accueil"); };
 document.getElementById("btn-recommencer-saison").onclick = () => {
@@ -17268,7 +17411,8 @@ document.getElementById("btn-menu").onclick = () => {
     cacherTout(); preparerCourse(jeu.circuit); return; }
   if (jeu.multi){ multiRetourGroupe(); return; }
   jeu.phase = "menu"; rafraichirMenu();
-  if (jeu.enSaison && saisonOuverte()){ montrerAccueilSaison(false); rafraichirSaison(); montrer("ecran-saison"); } else montrer("ecran-accueil");
+  if (jeu.enSaison && saisonOuverte()){ montrerAccueilSaison(false); rafraichirSaison(); montrer("ecran-saison");
+    if (carriere.awardsVoir){ const n = carriere.awardsVoir; delete carriere.awardsVoir; sauver(); montrerAwards(n); } } else montrer("ecran-accueil");
 };
 document.getElementById("btn-reprendre").onclick = () => { if (jeu.multi && jeu.pauseMulti){ jeu.pauseMulti = false; cacherTout(); } else basculerPause(); };
 function recommencerCourse(){
