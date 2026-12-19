@@ -16177,6 +16177,20 @@ function intersaisonF1(S, cp){
   chg.sort((a, b) => b[1] - a[1]);
   return { evo, eq, mercato, evoMaj: chg };
 }
+/* Rattrapage : une carrière déjà en saison 2 (ou plus) avant l'arrivée de l'intersaison n'a eu ni évolution ni mercato.
+   L'évolution s'applique tout de suite ; le mercato aussi si la saison n'a pas commencé (sinon il attend la fin de la saison,
+   pour ne pas changer les écuries au milieu du classement constructeurs). Le niveau de chacun : les points de la saison
+   en cours, ou l'allure mesurée (RESSERRE_F1) avant la 1ʳᵉ course. */
+function rattrapageInterF1(S){
+  if (!S || S.n < 2 || S.evo || S.interRattrape) return;
+  S.interRattrape = true;
+  const noms = ["__joueur", ...PILOTES.map(p => p.nom)];
+  const cp = S.k > 0 ? classementPilotesF1() : noms.map(n => ({ n })).sort((a, b) => (a.n === "__joueur" ? 0 : (RESSERRE_F1[a.n] || 0)) - (b.n === "__joueur" ? 0 : (RESSERRE_F1[b.n] || 0)));
+  const I = intersaisonF1(S, cp);
+  S.evo = I.evo; S.evoMaj = I.evoMaj;
+  if (S.k === 0){ S.eq = I.eq; S.mercato = I.mercato; }
+  setTimeout(() => { try { rangerF1(); sauver(); } catch (e) {} }, 0);
+}
 const vitesseSaison = nom => nom === "Vozinhato" ? 125 : nom === "SteelBallSon" || nom === "Kujota" ? 120 : VITESSE_SAISON;
 const EQUIPES_F1 = [
   { nom: "DX Racing", p: ["__joueur", "Rafa"], c: [0.95, 0.71, 0.20] },
@@ -16197,6 +16211,7 @@ function saisonEtat(){
   if (!S || typeof S !== "object" || !(S.k >= 0)) carriere.saison = { n: (S && S.n) || 1, k: 0, pts: {}, v: {}, res: [], bareme: BAREME_F1 };
   recompterSaison(carriere.saison);
   try { corrigerOdysseusPn(carriere.saison); } catch (e) {}
+  try { rattrapageInterF1(carriere.saison); } catch (e) {}
   return carriere.saison;
 }
 // correctif ponctuel (bug des points au passage de ligne) : à Odysseus, Paulnareff était 10ᵉ dans la carrière de Sltfils
