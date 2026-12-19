@@ -16595,9 +16595,9 @@ const DEFIS = [
     sous: () => meilleureSaisonTxt(l => "meilleur classement de ton écurie : " + Math.min(...l.map(x => x.rangE || 10)) + "ᵉ") },
   { id: "saison-10v", logo: "🔟", nom: "10 victoires dans la même saison", test: () => (carriere.saisons || []).some(x => x.v >= 10) || ((carriere.saison || {}).v || {}).__joueur >= 10,
     sous: () => "record : " + Math.max(0, ...(carriere.saisons || []).map(x => x.v || 0), ((carriere.saison || {}).v || {}).__joueur || 0) + " victoires" },
-  { id: "saison-c4", logo: "🚙", nom: "Finir une saison du mode carrière dans le top 10 avec la Citroën C4 Lounge",
-    test: () => (carriere.saisons || []).some(x => x.rang <= 10 && x.voit === indiceVoiture("Citroën C4 Lounge")),
-    sous: () => { const l = (carriere.saisons || []).filter(x => x.voit === indiceVoiture("Citroën C4 Lounge")); return l.length ? "meilleure saison en C4 : " + Math.min(...l.map(x => x.rang)) + "ᵉ" : "pas encore de saison finie en C4 Lounge"; } },
+  { id: "saison-c4", logo: "🏎️", nom: "Finir une saison du mode carrière dans le top 10 avec la Corvette C6",     // (avant : la Citroën C4 Lounge, ceux qui l'ont validé le gardent)
+    test: () => (carriere.saisons || []).some(x => x.rang <= 10 && (x.voit === indiceVoiture("Corvette C6") || x.voit === indiceVoiture("Citroën C4 Lounge"))),
+    sous: () => { const l = (carriere.saisons || []).filter(x => x.voit === indiceVoiture("Corvette C6")); return l.length ? "meilleure saison en Corvette : " + Math.min(...l.map(x => x.rang)) + "ᵉ" : "pas encore de saison finie en Corvette C6"; } },
   { id: "saison-100", logo: "💯", nom: "Champion avec 100 points d'avance", test: () => (carriere.saisons || []).some(x => x.rang === 1 && x.ecart >= 100),
     sous: () => meilleureSaisonTxt(l => { const c = l.filter(x => x.rang === 1); return c.length ? "plus grande avance : " + Math.max(...c.map(x => x.ecart || 0)) + " pts" : "pas encore champion"; }) },
   { id: "garage", logo: "🔑", nom: "Avoir toutes les voitures", test: () => VOITURES.every((_, i) => (carriere.possedees || []).includes(i)), sous: () => (carriere.possedees || []).length + " voitures sur " + VOITURES.length }
