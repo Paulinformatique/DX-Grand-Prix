@@ -16158,7 +16158,8 @@ function equipesF1(){
 function intersaisonF1(S, cp){
   const evo = {}, chg = [];
   for (const p of PILOTES){ const av = (S.evo && S.evo[p.nom]) || 0, k = p.nom === "Kaimaxus";
-    const nv = Math.max(k ? -0.01 : -0.04, Math.min(k ? 0.02 : 0.04, av + (Math.random() - 0.5) * 0.04));
+    let nv = Math.max(k ? -0.01 : -0.04, Math.min(k ? 0.02 : 0.04, av + (Math.random() - 0.5) * 0.04));
+    if (p.nom === "Bryan" && S.n === 1) nv = av + 0.025;                      // le début de la saison 2 : Bryan +2,5 %
     evo[p.nom] = Math.round(nv * 10000) / 10000; chg.push([p.nom, Math.round((nv - av) * 1000) / 10]); }
   const niv = n => { const i = cp.findIndex(x => x.n === n); return i < 0 ? 10 : i + 1; };
   const eq = (S.eq || EQUIPES_F1.map(e => e.p)).map(x => x.slice());
@@ -16202,6 +16203,16 @@ function intersaisonF1(S, cp){
    L'évolution s'applique tout de suite ; le mercato aussi si la saison n'a pas commencé (sinon il attend la fin de la saison,
    pour ne pas changer les écuries au milieu du classement constructeurs). Le niveau de chacun : les points de la saison
    en cours, ou l'allure mesurée (RESSERRE_F1) avant la 1ʳᵉ course. */
+// Bryan : +2,5 % au début de la saison 2 (aussi pour les carrières déjà en saison 2)
+function bryanSaison2(S){
+  if (!S || S.n !== 2 || !S.evo || S.bryan2) return;
+  S.bryan2 = true;
+  if (Math.abs((S.evo.Bryan || 0) - 0.025) > 1e-6){
+    S.evo.Bryan = 0.025;
+    if (Array.isArray(S.evoMaj)){ const l = S.evoMaj.filter(x => x[0] !== "Bryan"); l.push(["Bryan", 2.5]); l.sort((a, b) => b[1] - a[1]); S.evoMaj = l; }
+    setTimeout(() => { try { rangerF1(); sauver(); } catch (e) {} }, 0);
+  }
+}
 function rattrapageInterF1(S){
   if (S && S.k === 0 && Array.isArray(S.mercato) && S.mercato.length && Array.isArray(S.eq) && S.mercV !== 4){
     // un mercato d'une version d'avant (échanges, ou pas assez de transferts) pas encore couru : on le défait et on le refait
@@ -16250,6 +16261,7 @@ function saisonEtat(){
   recompterSaison(carriere.saison);
   try { corrigerOdysseusPn(carriere.saison); } catch (e) {}
   try { rattrapageInterF1(carriere.saison); } catch (e) {}
+  try { bryanSaison2(carriere.saison); } catch (e) {}
   return carriere.saison;
 }
 // correctif ponctuel (bug des points au passage de ligne) : à Odysseus, Paulnareff était 10ᵉ dans la carrière de Sltfils
