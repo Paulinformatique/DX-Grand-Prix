@@ -16157,9 +16157,11 @@ function equipesF1(){
    refusés s'ils sortent une écurie de la fourchette d'avant. Kaimaxus, Rafa et toi ne bougez pas. */
 function intersaisonF1(S, cp){
   const evo = {}, chg = [];
-  for (const p of PILOTES){ const av = (S.evo && S.evo[p.nom]) || 0, k = p.nom === "Kaimaxus";
-    let nv = Math.max(k ? -0.01 : -0.04, Math.min(k ? 0.02 : 0.04, av + (Math.random() - 0.5) * 0.04));
-    if (p.nom === "Bryan" && S.n === 1) nv = av + 0.025;                      // le début de la saison 2 : Bryan +2,5 %
+  for (const p of PILOTES){ const av = (S.evo && S.evo[p.nom]) || 0;
+    // le scénario d'abord (voir evoScriptF1), sinon le hasard : -2 % à +2 %, entre -4 % et +4 % au total
+    // (un pilote que le scénario a mis plus haut ou plus bas peut y rester, sans aller au-delà)
+    let nv = evoScriptF1(p.nom, (S.n || 1) + 1, av);
+    if (nv == null) nv = Math.max(Math.min(-0.04, av), Math.min(Math.max(0.04, av), av + (Math.random() - 0.5) * 0.04));
     evo[p.nom] = Math.round(nv * 10000) / 10000; chg.push([p.nom, Math.round((nv - av) * 1000) / 10]); }
   const niv = n => { const i = cp.findIndex(x => x.n === n); return i < 0 ? 10 : i + 1; };
   const eq = (S.eq || EQUIPES_F1.map(e => e.p)).map(x => x.slice());
@@ -16204,6 +16206,33 @@ function intersaisonF1(S, cp){
    pour ne pas changer les écuries au milieu du classement constructeurs). Le niveau de chacun : les points de la saison
    en cours, ou l'allure mesurée (RESSERRE_F1) avant la 1ʳᵉ course. */
 // Bryan : +2,5 % au début de la saison 2 (aussi pour les carrières déjà en saison 2)
+/* Le scénario des évolutions, saison par saison (ns = la saison qui commence) :
+   Kaimaxus +1,5 à +2 % en saison 2, puis de moins en moins (0,4 % de moins par saison) ; Rafa -1 % ou +2 % à chaque saison ; Bryan +2 à +4 % trois saisons d'affilée (2, 3, 4 ; +2,5 % pour la 2) pour jouer le titre ;
+   Roucky un peu moins bien en saison 2 (-1 %), puis +3 % en saison 3 ; Vito monte dès la saison 2 (+1 à +2 % jusqu'à la 4) ;
+   AliBeurreton, Ronin et Zozanesson montent ensuite (+1 à +2 % des saisons 3 à 5) ; Melkior baisse (-1 à -2 % en saisons 2 et 3).
+   En dehors, le hasard. */
+const entreF1 = (a, b) => a + Math.random() * (b - a);
+function evoScriptF1(nom, ns, av){
+  if (nom === "Kaimaxus"){ const h = Math.max(0, 0.02 - 0.004 * (ns - 2)); return Math.max(0, entreF1(h - 0.005, h)); }   // +1,5 à 2 % en saison 2, puis de moins en moins
+  if (nom === "Rafa") return Math.max(-0.04, Math.min(0.06, av + (Math.random() < 0.5 ? -0.01 : 0.02)));          // chaque saison : -1 % ou +2 %
+  if (nom === "Bryan" && ns >= 2 && ns <= 4) return av + (ns === 2 ? 0.025 : entreF1(0.02, 0.04));
+  if (nom === "Roucky" && ns === 2) return av - entreF1(0.008, 0.012);
+  if (nom === "Roucky" && ns === 3) return av + 0.03;
+  if (nom === "Vito" && ns >= 2 && ns <= 4) return av + entreF1(0.01, 0.02);
+  if (["AliBeurreton", "Ronin", "Zozanesson"].includes(nom) && ns >= 3 && ns <= 5) return av + entreF1(0.01, 0.02);
+  if (nom === "Melkior" && ns >= 2 && ns <= 3) return av - entreF1(0.01, 0.02);
+  return null;
+}
+// les carrières déjà en saison 2 : le scénario de la saison 2 remplace le hasard (une fois)
+function scriptSaison2F1(S){
+  if (!S || S.n !== 2 || !S.evo || S.script2) return;
+  S.script2 = true;
+  const maj = new Map((S.evoMaj || []).map(x => [x[0], x[1]]));
+  for (const p of PILOTES){ const nv = evoScriptF1(p.nom, 2, 0); if (nv == null) continue;
+    S.evo[p.nom] = Math.round(nv * 10000) / 10000; maj.set(p.nom, Math.round(nv * 1000) / 10); }
+  S.evoMaj = [...maj].sort((a, b) => b[1] - a[1]);
+  setTimeout(() => { try { rangerF1(); sauver(); } catch (e) {} }, 0);
+}
 function bryanSaison2(S){
   if (!S || S.n !== 2 || !S.evo || S.bryan2) return;
   S.bryan2 = true;
@@ -16262,6 +16291,7 @@ function saisonEtat(){
   try { corrigerOdysseusPn(carriere.saison); } catch (e) {}
   try { rattrapageInterF1(carriere.saison); } catch (e) {}
   try { bryanSaison2(carriere.saison); } catch (e) {}
+  try { scriptSaison2F1(carriere.saison); } catch (e) {}
   return carriere.saison;
 }
 // correctif ponctuel (bug des points au passage de ligne) : à Odysseus, Paulnareff était 10ᵉ dans la carrière de Sltfils
@@ -16646,6 +16676,14 @@ function resumeCarriere(){
       titres: l.filter(x => x.rang === 1).length, prochaine: saisonListe()[S.k] || "", dernier: dernier ? dernier.c + " " + dernier.moi + "ᵉ" : "", leader: S.k > 0 ? nomPiloteF1(cp[0].n) : "" };
   } catch (e) { return null; }
 }
+// les Grands Chelems du joueur (pole + victoire + meilleur tour) : le meilleur total d'une saison, finie ou en cours
+const chelemsRes = res => (res || []).filter(r => r.q && r.q[0] === "__joueur" && r.cl && r.cl[0] === "__joueur" && r.mt === "__joueur").length;
+function maxChelemsF1(){
+  let m = carriere.saison && typeof carriere.saison === "object" ? chelemsRes(carriere.saison.res) : 0;
+  for (const x of (carriere.saisons || [])) if (x.aw && x.aw.moi) m = Math.max(m, x.aw.moi.chelem || 0);
+  for (const sl of slotsF1()) if (sl){ if (sl.saison) m = Math.max(m, chelemsRes(sl.saison.res)); for (const x of (sl.saisons || [])) if (x.aw && x.aw.moi) m = Math.max(m, x.aw.moi.chelem || 0); }
+  return m;
+}
 const meilleureSaisonTxt = f => { const l = (carriere.saisons || []); if (!l.length) return "pas encore de saison finie"; return f(l); };
 
 const PRIME_DEFI = 50e6;
@@ -16720,6 +16758,8 @@ const DEFIS = [
   { id: "saison-c4", logo: "🏎️", nom: "Finir une saison du mode carrière dans le top 10 avec la Corvette C6",     // (avant : la Citroën C4 Lounge, ceux qui l'ont validé le gardent)
     test: () => (carriere.saisons || []).some(x => x.rang <= 10 && (x.voit === indiceVoiture("Corvette C6") || x.voit === indiceVoiture("Citroën C4 Lounge"))),
     sous: () => { const l = (carriere.saisons || []).filter(x => x.voit === indiceVoiture("Corvette C6")); return l.length ? "meilleure saison en Corvette : " + Math.min(...l.map(x => x.rang)) + "ᵉ" : "pas encore de saison finie en Corvette C6"; } },
+  { id: "saison-chelem10", logo: "👑", nom: "10 Grands Chelems en une saison du mode carrière (pole, victoire et meilleur tour)",
+    test: () => maxChelemsF1() >= 10, sous: () => "record : " + maxChelemsF1() + " / 10 dans une saison" },
   { id: "saison-5", logo: "🗓️", nom: "Finir 5 saisons dans la même carrière",
     test: () => Math.max((carriere.saisons || []).length, ...slotsF1().map(x => x && Array.isArray(x.saisons) ? x.saisons.length : 0)) >= 5,
     sous: () => { const n = Math.max((carriere.saisons || []).length, ...slotsF1().map(x => x && Array.isArray(x.saisons) ? x.saisons.length : 0)); return Math.min(n, 5) + " / 5 saisons finies"; } },
