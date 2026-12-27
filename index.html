@@ -1670,32 +1670,101 @@ varying vec3 vMonde;
 uniform vec3 uLumiere, uTeinte, uBrume, uCiel;
 uniform float uAmbiante, uBrumeDebut, uBrumeFin, uAvecTexture, uGrain;
 uniform sampler2D uTex;
-// bruit de valeur : de grandes plaques et un grain fin, pour casser les aplats
+/* Le rendu « DX » : matières (bruit procédural, relief, rugosité, reflets), ciel HDR et étalonnage.
+   uMat = (brillance, rugosité, relief, voiture) ; uQualite : 1 sur ordi, 0 sur téléphone (version allégée). */
+uniform vec3 uCam, uEnvH;
+uniform vec4 uMat;
+uniform float uCielProc, uQualite, uNuitF, uGrade;
+uniform vec2 uRes;
 float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float bruit(vec2 p){
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+// bruit fractal : 4 octaves sur ordi, 2 sur téléphone
+float fbm(vec2 p){
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++){ if (float(i) >= 2.0 + 2.0 * uQualite) break; s += a * bruit(p); p = p * 2.03 + vec2(17.1, 9.7); a *= 0.5; }
+  return s;
+}
+// l'étalonnage : épaule douce pour les hautes lumières, contraste, saturation, ombres froides / lumières chaudes, vignette
+vec3 etalonner(vec3 c){
+  vec3 e = 0.86 + 0.14 * (1.0 - exp(-(c - 0.86) / 0.14));
+  c = mix(c, e, step(0.86, c));
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = mix(vec3(l), c, 1.10);
+  c = clamp(c, 0.0, 1.0);
+  c = mix(c, c * c * (3.0 - 2.0 * c), 0.20);
+  c *= mix(vec3(0.965, 0.99, 1.05), vec3(1.035, 1.0, 0.955), smoothstep(0.15, 0.85, l));
+  vec2 v = gl_FragCoord.xy / uRes - 0.5;
+  c *= 1.0 - dot(v, v) * 0.32;
+  return c;
+}
 void main(){
   vec3 n = normalize(vNor);
-  // Soit la couleur vient du sommet, soit d'une texture plaquée.
-  // texture teintée par la couleur du sommet (neutre = blanc)
   vec3 base = uAvecTexture > 0.5 ? texture2D(uTex, vUV).rgb * vCol : vCol;
-  if (uGrain > 0.5){
-    vec2 q = vMonde.xz + vec2(vMonde.y * 0.7);
-    base *= 1.0 + (bruit(q * 0.012) - 0.5) * 0.30 + (bruit(q * 0.09) - 0.5) * 0.14 + (bruit(q * 0.6) - 0.5) * 0.08;
+  // le ciel HDR : soleil, halo, voile d'horizon (les nuages, plus près, ne portent pas le disque)
+  if (uCielProc > 0.5){
+    vec3 dv = vMonde - uCam; float dist = length(dv); vec3 dir = dv / dist;
+    float ca = max(dot(dir, uLumiere), 0.0), jour = 1.0 - uNuitF;
+    vec3 sc = vec3(1.0, 0.86, 0.64) * uTeinte;
+    vec3 c = base * uTeinte;
+    c += uEnvH * 0.16 * exp(-abs(dir.y) * 9.0) * jour;
+    c += sc * (pow(ca, 900.0) * 1.6 + pow(ca, 60.0) * 0.45 + pow(ca, 7.0) * 0.16) * jour;
+    if (dist > 1930.0) c += sc * smoothstep(0.99955, 0.99975, ca) * 2.5 * jour;
+    c += (h1(gl_FragCoord.xy) - 0.5) / 160.0;
+    gl_FragColor = vec4(uGrade > 0.5 ? etalonner(c) : c, 1.0);
+    return;
+  }
+  // plan du bruit : le sol en x-z, les murs selon leur orientation
+  vec2 q = abs(n.y) > 0.7 ? vMonde.xz : (abs(n.x) > abs(n.z) ? vMonde.zy : vMonde.xy);
+  float lit = uAmbiante > 0.99 ? 0.0 : 1.0;
+  float rug = uMat.y;
+  if (lit > 0.5 && uAvecTexture < 0.5){
+    // bruit procédural : grandes plaques et grain fin (plus fort sur ce qui le demandait déjà)
+    float g1 = fbm(q * 0.012), g2 = bruit(q * 0.09), g3 = bruit(q * 0.6);
+    float amp = uGrain > 0.5 ? 1.0 : 0.45 * (1.0 - uMat.w);
+    base *= 1.0 + ((g1 - 0.5) * 0.30 + (g2 - 0.5) * 0.14 + (g3 - 0.5) * 0.08) * amp;
+    // carte de relief procédurale (normal map) : la pente du bruit incline la normale
+    if (uMat.z > 0.0 && uQualite > 0.5){
+      vec2 pq = q * 1.7; float e = 0.35;
+      float h0 = fbm(pq), hx = fbm(pq + vec2(e, 0.0)), hy = fbm(pq + vec2(0.0, e));
+      vec2 gr = vec2(hx - h0, hy - h0) / e * uMat.z * 0.55;
+      if (abs(n.y) > 0.7) n = normalize(n + vec3(-gr.x, 0.0, -gr.y));
+      else if (abs(n.x) > abs(n.z)) n = normalize(n + vec3(0.0, -gr.y, -gr.x));
+      else n = normalize(n + vec3(-gr.x, -gr.y, 0.0));
+    }
+    // carte de rugosité procédurale : des zones plus lisses, d'autres plus mates
+    rug = clamp(rug + (bruit(q * 0.23) - 0.5) * 0.35, 0.05, 1.0);
+  }
+  if (uMat.w > 0.5){
+    // voiture : les pièces sombres (pneus, plastiques) sont mates, la peinture brille
+    float lb = dot(base, vec3(0.3, 0.59, 0.11));
+    rug = mix(rug, 0.85, smoothstep(0.10, 0.03, lb));
   }
   float d = max(dot(n, uLumiere), 0.0);
-  // Une pointe de lumière rasante inversée pour éviter les faces noires
   float rebond = max(dot(n, -uLumiere), 0.0) * 0.12;
-  /* Ambiance « hémisphérique » : ce qui regarde le ciel prend sa teinte,
-     ce qui regarde le sol une lumière plus chaude ; soleil un peu doré. */
   vec3 amb = mix(vec3(0.86, 0.80, 0.70), uCiel, n.y * 0.5 + 0.5);
   vec3 lum = uAmbiante > 0.99 ? vec3(1.0)
            : amb * uAmbiante + vec3(1.04, 0.98, 0.88) * d * (1.0 - uAmbiante) + vec3(rebond);
   vec3 c = base * uTeinte * lum;
+  if (lit > 0.5 && uMat.x > 0.0){
+    vec3 V = normalize(uCam - vMonde), H = normalize(uLumiere + V);
+    float nv = max(dot(n, V), 0.0), nh = max(dot(n, H), 0.0);
+    // reflet du soleil (GGX) et reflet du ciel (Fresnel)
+    float a = rug * rug, a2 = a * a, dd = nh * nh * (a2 - 1.0) + 1.0;
+    float D = a2 / (3.14159 * dd * dd);
+    float F = 0.04 + 0.96 * pow(1.0 - max(dot(H, V), 0.0), 5.0);
+    float spec = min(D * F * d, 9.0) * uMat.x * (1.0 - uAmbiante) * (1.0 - uNuitF);
+    c += vec3(1.0, 0.93, 0.80) * uTeinte * spec;
+    vec3 R = reflect(-V, n);
+    vec3 env = R.y > 0.0 ? mix(uEnvH, uCiel * 0.82, smoothstep(0.0, 0.55, R.y)) : mix(uEnvH * 0.55, vec3(0.10, 0.10, 0.11), smoothstep(0.0, -0.3, R.y));
+    float Fe = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * uMat.x * (1.0 - rug) * (uMat.w > 0.5 ? 1.0 : 0.6);
+    c = mix(c, env * uTeinte, clamp(Fe, 0.0, 0.85));
+  }
   float f = clamp((vProf - uBrumeDebut) / (uBrumeFin - uBrumeDebut), 0.0, 1.0);
-  gl_FragColor = vec4(mix(c, uBrume, f), 1.0);
+  c = mix(c, uBrume, f);
+  gl_FragColor = vec4(uGrade > 0.5 ? etalonner(c) : c, 1.0);
 }`;
 
 function compiler(type, src){
@@ -1721,7 +1790,8 @@ gl.useProgram(prog);
 
 const U = {};
 for (const n of ["uProj","uVue","uModele","uLumiere","uTeinte","uBrume",
-                 "uAmbiante","uBrumeDebut","uBrumeFin","uAvecTexture","uTex","uCiel","uGrain"]){
+                 "uAmbiante","uBrumeDebut","uBrumeFin","uAvecTexture","uTex","uCiel","uGrain",
+                 "uCam","uEnvH","uMat","uCielProc","uQualite","uNuitF","uGrade","uRes"]){
   U[n] = gl.getUniformLocation(prog, n);
 }
 
@@ -1729,6 +1799,16 @@ gl.enableVertexAttribArray(0);
 gl.enableVertexAttribArray(1);
 gl.enableVertexAttribArray(2);
 gl.uniform1i(U.uTex, 0);
+/* Les matières : (brillance, rugosité, relief, voiture). Le téléphone a une version allégée (moins d'octaves, pas de relief). */
+const MATS = {
+  defaut: [0.10, 0.80, 0.35, 0], route: [0.32, 0.55, 0.55, 0], sol: [0.05, 0.92, 1.0, 0], facade: [0.12, 0.70, 0.25, 0],
+  metal: [0.65, 0.32, 0.10, 0], voiture: [1.0, 0.16, 0.0, 1], roue: [0.55, 0.40, 0.0, 1], aucun: [0, 1, 0, 0],
+};
+let MAT = MATS.defaut, GRADE_ON = true;
+const QUALITE_GFX = (() => { try { return matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 600 ? 0 : 1; } catch (e) { return 1; } })();
+gl.uniform1f(U.uQualite, QUALITE_GFX);
+gl.uniform4fv(U.uMat, MATS.defaut); gl.uniform1f(U.uCielProc, 0); gl.uniform1f(U.uGrade, 1); gl.uniform2f(U.uRes, 1, 1);
+gl.uniform3f(U.uCam, 0, 0, 0); gl.uniform3f(U.uEnvH, 0.8, 0.8, 0.85); gl.uniform1f(U.uNuitF, 0);
 
 /* Une image met un instant à décoder : la texture existe tout de suite,
    remplie d'un gris neutre, et son contenu arrive quand il est prêt. */
@@ -1944,6 +2024,10 @@ function tracer(obj, modele, teinte, ambiante, texture){
   gl.uniform3fv(U.uTeinte, teinte || [1,1,1]);
   gl.uniform1f(U.uAmbiante, ambiante === undefined ? AMBIANTE : ambiante);
   gl.uniform1f(U.uGrain, obj.grain ? 1 : 0);
+  gl.uniform4fv(U.uMat, obj.mat || MAT);
+  gl.uniform1f(U.uCielProc, obj === objCiel ? 1 : 0);
+  // pas d'étalonnage sur ce qui se mélange (ombres multipliées, halos additifs, fantômes)
+  gl.uniform1f(U.uGrade, GRADE_ON && !gl.isEnabled(gl.BLEND) ? 1 : 0);
   if (obj.direct){
     gl.drawArrays(gl.TRIANGLES, 0, obj.n);
   } else {
@@ -9335,8 +9419,10 @@ function dessinerVoiture(v){
   if (v.fantomeA){ gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, v.fantomeA); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.depthMask(false); }
 
   const fT = ombreTunnelD(v.distance || 0), tT = c => fT < 1 ? c.map(x => x * fT) : c;
+  const matAv = MAT; MAT = MATS.voiture;
   for (const p of mail.parties)
     tracer(p.obj, M, tT(p.teinte ? v.coul : [1,1,1]), undefined, p.tex);
+  MAT = matAv;
 
   // Plaque arrière
   const PL = m4Mul(m4Mul(M, m4Translation(0, mail.hauteurPlaque, mail.arriere)),
@@ -9349,8 +9435,10 @@ function dessinerVoiture(v){
     R = m4Mul(R, m4RotX(v.rotRoue));
     // la maquette d'une seule roue est reprise en miroir de l'autre côté
     if (r.x < 0) R = m4Mul(R, m4Echelle(-1, 1, 1));
+    MAT = MATS.roue;
     for (const p of mail.roueParties)
       tracer(p.obj, R, tT(p.teinte ? v.coul : [1,1,1]), undefined, p.tex);
+    MAT = matAv;
   }
   gl.enable(gl.CULL_FACE);
 }
@@ -9388,6 +9476,9 @@ function rendre(){
 
   const vue = vueCourante;
   gl.uniformMatrix4fv(U.uVue, false, vue);
+  if (vue) gl.uniform3f(U.uCam, -(vue[0]*vue[12] + vue[1]*vue[13] + vue[2]*vue[14]), -(vue[4]*vue[12] + vue[5]*vue[13] + vue[6]*vue[14]), -(vue[8]*vue[12] + vue[9]*vue[13] + vue[10]*vue[14]));
+  gl.uniform3fv(U.uEnvH, horizonV); gl.uniform1f(U.uNuitF, NUIT ? 1 : 0); gl.uniform2f(U.uRes, toile.width, toile.height);
+  MAT = MATS.defaut; GRADE_ON = true;
 
   // Ciel : ni lumière ni brume, et il ne doit rien masquer
   gl.uniform1f(U.uBrumeDebut, 1e9); gl.uniform1f(U.uBrumeFin, 1e9 + 1);
@@ -9405,10 +9496,11 @@ function rendre(){
 
   // Le monde, dans la brume (la tempête de sable la rapproche à quelques mètres)
   gl.uniform1f(U.uBrumeDebut, 260 + (6 - 260) * TEMPETE); gl.uniform1f(U.uBrumeFin, 1100 + (92 - 1100) * TEMPETE);
-  tracer(decor.paysage, m4Identite(), [1,1,1]);
+  MAT = MATS.sol; tracer(decor.paysage, m4Identite(), [1,1,1]);
+  MAT = MATS.facade;
   tracer(decor.facades, m4Identite(), NUIT ? [0.85, 0.85, 0.9] : [1,1,1], NUIT ? 1.0 : undefined, NUIT ? texFacadeNuit : texFacade);
   if (decor.lumieres) tracer(decor.lumieres, m4Identite(), [1, 1, 1], 1.0);
-  tracer(decor.grillage, m4Identite(), [1,1,1]);
+  MAT = MATS.metal; tracer(decor.grillage, m4Identite(), [1,1,1]); MAT = MATS.defaut;
   // drapeaux du pays organisateur (texture refaite quand le pays change)
   const paysCourant = CIRCUITS[jeu.circuit].pays;
   if (paysDrapeau !== paysCourant){ texDrapeau = textureDrapeau(paysCourant); paysDrapeau = paysCourant; }
@@ -9437,7 +9529,7 @@ function rendre(){
   gl.disable(gl.CULL_FACE);
   tracer(decor.foule, m4Identite(), [1,1,1], 0.85, PAYS_ACTIF && PAYS_ACTIF.western ? texFouleWestern : texFoule);
   gl.enable(gl.CULL_FACE);
-  tracer(decor.route,   m4Identite(), [1,1,1]);
+  MAT = MATS.route; tracer(decor.route,   m4Identite(), [1,1,1]); MAT = MATS.defaut;
   if (CREP > 0.3 && decor.lampesCrep){
     // les réverbères s'allument au crépuscule, et éclairent la piste
     const f = Math.min(1, (CREP - 0.3) / 0.4);
@@ -9453,7 +9545,7 @@ function rendre(){
       gl.depthMask(true); gl.disable(gl.BLEND);
     }
   }
-  tracer(decor.rails,   m4Identite(), [1,1,1]);
+  MAT = MATS.metal; tracer(decor.rails,   m4Identite(), [1,1,1]); MAT = MATS.defaut;
 
   dessinerTraces();
   /* Seules les voitures dans le champ de la caméra sont dessinées : avec
@@ -14290,6 +14382,7 @@ function photoVoiture(i, silhouette){
     gl.uniform3fv(U.uCiel, [1, 1, 1]);
     gl.uniform3fv(U.uBrume, [0, 0, 0]);
     gl.uniform1f(U.uBrumeDebut, 1e9); gl.uniform1f(U.uBrumeFin, 1e9 + 1);
+    gl.uniform3f(U.uCam, 5.8, 2.2, 7.4); gl.uniform3f(U.uEnvH, 0.78, 0.80, 0.86); gl.uniform1f(U.uNuitF, 0); gl.uniform2f(U.uRes, W, H);
     dessinerVoiture({ modele: i, x: 0, y: 0, z: 0, cap: 0, tangage: 0, roulis: 0, braquage: 0.22, rotRoue: 0, coul });
     const px = new Uint8Array(W * H * 4);
     gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
