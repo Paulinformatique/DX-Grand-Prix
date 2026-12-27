@@ -1676,6 +1676,46 @@ uniform vec3 uCam, uEnvH;
 uniform vec4 uMat;
 uniform float uCielProc, uQualite, uNuitF, uGrade;
 uniform vec2 uRes;
+/* Vague 2 : ombres douces (carte statique du décor + carte des voitures, filtrage PCF), occlusion ambiante
+   (carte des hauteurs vue du ciel) et reflets plans des voitures sur la piste. */
+uniform sampler2D uOmbreS, uOmbreD, uHaut, uReflTex;
+uniform mat4 uLumS, uLumD, uLumH;
+uniform vec4 uOmb;      // statique, voitures, occlusion, nombre d'échantillons
+uniform vec4 uOmbT;     // taille d'un texel : statique, voitures, hauteurs ; hauteur couverte (m)
+uniform float uRefl, uClipY, uHautTop, uHautDemi;
+float tapO(sampler2D t, vec3 p, vec2 o){ return texture2D(t, p.xy + o).r < p.z ? 0.0 : 1.0; }
+float ombreDe(sampler2D t, mat4 L, vec3 wp, float tx, float bias){
+  vec4 l = L * vec4(wp, 1.0); vec3 p = l.xyz * 0.5 + 0.5;
+  float bord = min(min(p.x, 1.0 - p.x), min(p.y, 1.0 - p.y));
+  if (bord <= 0.0 || p.z >= 1.0) return 1.0;
+  p.z -= bias;
+  float r = tx * 1.7;
+  float s = tapO(t, p, vec2(-0.94, -0.40) * r) + tapO(t, p, vec2(0.95, -0.31) * r) + tapO(t, p, vec2(-0.09, -0.93) * r) + tapO(t, p, vec2(0.34, 0.30) * r);
+  if (uOmb.w > 6.0){
+    s += tapO(t, p, vec2(-0.82, 0.52) * r) + tapO(t, p, vec2(0.54, 0.84) * r) + tapO(t, p, vec2(-0.30, 0.10) * r) + tapO(t, p, vec2(0.10, -0.45) * r);
+    s *= 0.125;
+  } else s *= 0.25;
+  return mix(1.0, s, smoothstep(0.0, 0.06, bord));
+}
+float hautA(vec2 uv){ return uHautTop - texture2D(uHaut, uv).r * uOmbT.w; }
+float occlusion(vec3 wp){
+  vec4 l = uLumH * vec4(wp, 1.0); vec2 c = l.xy * 0.5 + 0.5;
+  float bord = min(min(c.x, 1.0 - c.x), min(c.y, 1.0 - c.y));
+  if (bord <= 0.0) return 1.0;
+  float k = 0.5 / uHautDemi, o = 0.0;
+  // 4 directions à 1,2 m, et 4 à 3,5 m sur ordi
+  vec2 d1 = vec2(1.2 * k, 0.0), d2 = vec2(0.0, 1.2 * k);
+  o += clamp((hautA(c + d1) - wp.y - 0.15) / 1.4, 0.0, 1.0) + clamp((hautA(c - d1) - wp.y - 0.15) / 1.4, 0.0, 1.0);
+  o += clamp((hautA(c + d2) - wp.y - 0.15) / 1.4, 0.0, 1.0) + clamp((hautA(c - d2) - wp.y - 0.15) / 1.4, 0.0, 1.0);
+  float nb = 4.0;
+  if (uQualite > 0.5){
+    vec2 e1 = vec2(2.5, 2.5) * k, e2 = vec2(2.5, -2.5) * k;
+    o += clamp((hautA(c + e1) - wp.y - 0.2) / 4.0, 0.0, 1.0) + clamp((hautA(c - e1) - wp.y - 0.2) / 4.0, 0.0, 1.0);
+    o += clamp((hautA(c + e2) - wp.y - 0.2) / 4.0, 0.0, 1.0) + clamp((hautA(c - e2) - wp.y - 0.2) / 4.0, 0.0, 1.0);
+    nb = 8.0;
+  }
+  return mix(1.0, 1.0 - 0.62 * o / nb, smoothstep(0.0, 0.08, bord));
+}
 float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float bruit(vec2 p){
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -1701,7 +1741,9 @@ vec3 etalonner(vec3 c){
   return c;
 }
 void main(){
+  if (vMonde.y < uClipY) discard;          // reflet plan : rien sous le plan
   vec3 n = normalize(vNor);
+  vec3 n0 = n;
   vec3 base = uAvecTexture > 0.5 ? texture2D(uTex, vUV).rgb * vCol : vCol;
   // le ciel HDR : soleil, halo, voile d'horizon (les nuages, plus près, ne portent pas le disque)
   if (uCielProc > 0.5){
@@ -1743,10 +1785,23 @@ void main(){
     rug = mix(rug, 0.85, smoothstep(0.10, 0.03, lb));
   }
   float d = max(dot(n, uLumiere), 0.0);
+  // ombres et occlusion (rien la nuit pour les ombres du soleil)
+  float sh = 1.0, ao = 1.0;
+  if (lit > 0.5){
+    float nl0 = max(dot(n0, uLumiere), 0.0);
+    vec3 wp = vMonde + n0 * 0.10;
+    // la carte du décor est plus grossière (15 cm le texel) : décalage plus fort pour éviter l'acné
+    if (uOmb.x > 0.5) sh = ombreDe(uOmbreS, uLumS, vMonde + n0 * 0.32 + uLumiere * 0.12, uOmbT.x, (0.10 + 0.45 * (1.0 - nl0)) / 600.0);
+    if (uOmb.y > 0.5 && uMat.w < 0.5) sh = min(sh, ombreDe(uOmbreD, uLumD, wp, uOmbT.y, (0.03 + 0.10 * (1.0 - nl0)) / 300.0));
+    if (uOmb.y > 0.5 && uMat.w > 0.5) sh = min(sh, ombreDe(uOmbreD, uLumD, wp, uOmbT.y, (0.05 + 0.25 * (1.0 - nl0)) / 300.0));
+    sh = mix(1.0, sh, 1.0 - uNuitF);
+    if (uOmb.z > 0.5) ao = occlusion(vMonde);
+  }
+  d *= sh;
   float rebond = max(dot(n, -uLumiere), 0.0) * 0.12;
   vec3 amb = mix(vec3(0.86, 0.80, 0.70), uCiel, n.y * 0.5 + 0.5);
   vec3 lum = uAmbiante > 0.99 ? vec3(1.0)
-           : amb * uAmbiante + vec3(1.04, 0.98, 0.88) * d * (1.0 - uAmbiante) + vec3(rebond);
+           : amb * uAmbiante * ao + vec3(1.04, 0.98, 0.88) * d * (1.0 - uAmbiante) + vec3(rebond) * ao;
   vec3 c = base * uTeinte * lum;
   if (lit > 0.5 && uMat.x > 0.0){
     vec3 V = normalize(uCam - vMonde), H = normalize(uLumiere + V);
@@ -1755,12 +1810,18 @@ void main(){
     float a = rug * rug, a2 = a * a, dd = nh * nh * (a2 - 1.0) + 1.0;
     float D = a2 / (3.14159 * dd * dd);
     float F = 0.04 + 0.96 * pow(1.0 - max(dot(H, V), 0.0), 5.0);
-    float spec = min(D * F * d, 9.0) * uMat.x * (1.0 - uAmbiante) * (1.0 - uNuitF);
+    float spec = min(D * F * d, 9.0) * uMat.x * (1.0 - uAmbiante) * (1.0 - uNuitF);   // d porte déjà l'ombre
     c += vec3(1.0, 0.93, 0.80) * uTeinte * spec;
     vec3 R = reflect(-V, n);
     vec3 env = R.y > 0.0 ? mix(uEnvH, uCiel * 0.82, smoothstep(0.0, 0.55, R.y)) : mix(uEnvH * 0.55, vec3(0.10, 0.10, 0.11), smoothstep(0.0, -0.3, R.y));
     float Fe = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * uMat.x * (1.0 - rug) * (uMat.w > 0.5 ? 1.0 : 0.6);
-    c = mix(c, env * uTeinte, clamp(Fe, 0.0, 0.85));
+    c = mix(c, env * uTeinte * mix(0.55, 1.0, ao), clamp(Fe, 0.0, 0.85));
+    // reflet plan : les voitures se reflètent sur la piste (la texture du reflet est à l'échelle de l'écran)
+    if (uRefl > 0.5){
+      vec4 rf = texture2D(uReflTex, gl_FragCoord.xy / uRes + n.xz * 0.012);
+      float kr = (0.10 + 0.55 * pow(1.0 - nv, 3.0)) * (1.0 - rug) * rf.a;
+      c = mix(c, rf.rgb, clamp(kr, 0.0, 0.55));
+    }
   }
   float f = clamp((vProf - uBrumeDebut) / (uBrumeFin - uBrumeDebut), 0.0, 1.0);
   c = mix(c, uBrume, f);
@@ -1791,7 +1852,8 @@ gl.useProgram(prog);
 const U = {};
 for (const n of ["uProj","uVue","uModele","uLumiere","uTeinte","uBrume",
                  "uAmbiante","uBrumeDebut","uBrumeFin","uAvecTexture","uTex","uCiel","uGrain",
-                 "uCam","uEnvH","uMat","uCielProc","uQualite","uNuitF","uGrade","uRes"]){
+                 "uCam","uEnvH","uMat","uCielProc","uQualite","uNuitF","uGrade","uRes",
+                 "uOmbreS","uOmbreD","uHaut","uReflTex","uLumS","uLumD","uLumH","uOmb","uOmbT","uRefl","uClipY","uHautTop","uHautDemi"]){
   U[n] = gl.getUniformLocation(prog, n);
 }
 
@@ -1804,11 +1866,13 @@ const MATS = {
   defaut: [0.10, 0.80, 0.35, 0], route: [0.32, 0.55, 0.55, 0], sol: [0.05, 0.92, 1.0, 0], facade: [0.12, 0.70, 0.25, 0],
   metal: [0.65, 0.32, 0.10, 0], voiture: [1.0, 0.16, 0.0, 1], roue: [0.55, 0.40, 0.0, 1], aucun: [0, 1, 0, 0],
 };
-let MAT = MATS.defaut, GRADE_ON = true;
+let MAT = MATS.defaut, GRADE_ON = true, REFLET_ROUTE = false, PASSE_REFLET = false;
 const QUALITE_GFX = (() => { try { return matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 600 ? 0 : 1; } catch (e) { return 1; } })();
 gl.uniform1f(U.uQualite, QUALITE_GFX);
 gl.uniform4fv(U.uMat, MATS.defaut); gl.uniform1f(U.uCielProc, 0); gl.uniform1f(U.uGrade, 1); gl.uniform2f(U.uRes, 1, 1);
 gl.uniform3f(U.uCam, 0, 0, 0); gl.uniform3f(U.uEnvH, 0.8, 0.8, 0.85); gl.uniform1f(U.uNuitF, 0);
+gl.uniform1i(U.uOmbreS, 1); gl.uniform1i(U.uOmbreD, 2); gl.uniform1i(U.uHaut, 3); gl.uniform1i(U.uReflTex, 4);
+gl.uniform4f(U.uOmb, 0, 0, 0, 4); gl.uniform1f(U.uRefl, 0); gl.uniform1f(U.uClipY, -1e9);
 
 /* Une image met un instant à décoder : la texture existe tout de suite,
    remplie d'un gris neutre, et son contenu arrive quand il est prêt. */
@@ -2004,6 +2068,152 @@ function sonVent(){
   g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.5, t + 3.5); g.gain.setValueAtTime(0.5, t + 9); g.gain.linearRampToValueAtTime(0.001, t + 10);
   sb.connect(f).connect(g).connect(audio.destination); sb.start(t); sb.stop(t + 10.2);
 }
+/* ───── Vague 2 : les passes d'ombre et de reflet ─────
+   Un petit programme qui n'écrit que la profondeur (extension WEBGL_depth_texture ; sans elle, pas d'ombres).
+   - la carte STATIQUE (le décor) couvre 300 m devant la caméra et n'est refaite que quand on s'est assez déplacé ;
+   - la carte des VOITURES (90 m) est refaite à chaque image, avec les voitures proches seulement ;
+   - la carte des HAUTEURS, vue du ciel, sert à l'occlusion ambiante (refaite avec la statique) ;
+   - le REFLET : les voitures proches dessinées en miroir sous la piste, dans une texture à mi-résolution (ordi seulement). */
+const EXT_PROF = gl.getExtension("WEBGL_depth_texture") || gl.getExtension("WEBKIT_WEBGL_depth_texture");
+const progP = (() => { try {
+  const p = gl.createProgram();
+  gl.attachShader(p, compiler(gl.VERTEX_SHADER, "attribute vec3 aPos; uniform mat4 uP, uM; void main(){ gl_Position = uP * uM * vec4(aPos, 1.0); }"));
+  gl.attachShader(p, compiler(gl.FRAGMENT_SHADER, "precision mediump float; void main(){ gl_FragColor = vec4(1.0); }"));
+  gl.bindAttribLocation(p, 0, "aPos"); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
+  p.uP = gl.getUniformLocation(p, "uP"); p.uM = gl.getUniformLocation(p, "uM"); return p;
+} catch (e) { return null; } })();
+function fboProf(taille){
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT, taille, taille, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA4, taille, taille);
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0);
+  const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return ok ? { f, t, taille } : null;
+}
+const OMB = (() => {
+  if (!EXT_PROF || !progP) return null;
+  try {
+    const q = QUALITE_GFX;
+    const S = fboProf(q ? 2048 : 1024), D = fboProf(1024), H = fboProf(q ? 1024 : 512);
+    if (!S || !D || !H) return null;
+    return { S, D, H, hs: q ? 150 : 190, hd: 45, ha: 90, cs: null, piste: null, lumS: null, lumD: null, lumH: null, top: 0 };
+  } catch (e) { return null; }
+})();
+// matrice d'une vue orthographique du soleil (ou du ciel) centrée sur c, demi-côté h, profondeur 0…prof
+function m4Lumiere(c, dir, h, prof){
+  const up = Math.abs(dir[1]) > 0.99 ? [0, 0, -1] : [0, 1, 0];
+  const V = m4Visee([c[0] + dir[0] * prof / 2, c[1] + dir[1] * prof / 2, c[2] + dir[2] * prof / 2], c, up);
+  const P = [1 / h, 0, 0, 0, 0, 1 / h, 0, 0, 0, 0, -2 / prof, 0, 0, 0, -1, 1];
+  return m4Mul(P, V);
+}
+function tracerProf(obj, modele){
+  if (!obj || !obj.n) return;
+  gl.uniformMatrix4fv(progP.uM, false, modele);
+  gl.bindBuffer(gl.ARRAY_BUFFER, obj.pos); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  if (obj.direct) gl.drawArrays(gl.TRIANGLES, 0, obj.n);
+  else { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, obj.idx); gl.drawElements(gl.TRIANGLES, obj.n, gl.UNSIGNED_SHORT, 0); }
+}
+function voitureProf(v){
+  if (v.cache || v.fantomeA) return;
+  const mail = MAILLAGES[VOITURES[v.modele].modele]; if (!mail) return;
+  const M = modeleVoiture(v);
+  for (const p of mail.parties) tracerProf(p.obj, M);
+  for (const r of mail.roues){ let R = m4Mul(M, m4Translation(r.x, r.y, r.z)); if (r.x < 0) R = m4Mul(R, m4Echelle(-1, 1, 1)); for (const p of mail.roueParties) tracerProf(p.obj, R); }
+}
+function passeProf(cible, mat, dessin){
+  gl.bindFramebuffer(gl.FRAMEBUFFER, cible.f); gl.viewport(0, 0, cible.taille, cible.taille);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.uniformMatrix4fv(progP.uP, false, mat);
+  dessin();
+}
+// avant chaque image : les cartes d'ombre (et le reflet) — puis le programme principal reprend la main
+function majOmbres(vue){
+  if (!OMB || !piste || !vue || NUIT){ gl.uniform4f(U.uOmb, 0, 0, 0, 4); return; }
+  const E = [-(vue[0]*vue[12] + vue[1]*vue[13] + vue[2]*vue[14]), -(vue[4]*vue[12] + vue[5]*vue[13] + vue[6]*vue[14]), -(vue[8]*vue[12] + vue[9]*vue[13] + vue[10]*vue[14])];
+  let F = [-vue[2], 0, -vue[10]]; const lf = Math.hypot(F[0], F[2]) || 1; F = [F[0] / lf, 0, F[2] / lf];
+  const vp = gl.getParameter(gl.VIEWPORT);
+  gl.useProgram(progP);
+  gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.disableVertexAttribArray(3);
+  gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.colorMask(false, false, false, false);
+  const decorS = () => { for (const o of [decor.paysage, decor.facades, decor.grillage, decor.rails, decor.foule, decor.drapeaux, decor.lumieres, decor.lampesCrep]) tracerProf(o, m4Identite());
+    if (decor.enseignes) for (const o of Object.values(decor.enseignes)) tracerProf(o, m4Identite()); };
+  // la carte statique (et celle des hauteurs) : refaites quand on s'est assez éloigné de leur centre
+  const cs = [E[0] + F[0] * OMB.hs * 0.45, E[1], E[2] + F[2] * OMB.hs * 0.45];
+  if (!OMB.cs || OMB.piste !== decor.paysage || Math.hypot(cs[0] - OMB.cs[0], cs[2] - OMB.cs[2]) > OMB.hs * 0.33){
+    const pas = 2 * OMB.hs / OMB.S.taille * 8; cs[0] = Math.round(cs[0] / pas) * pas; cs[2] = Math.round(cs[2] / pas) * pas;
+    OMB.cs = cs; OMB.piste = decor.paysage;
+    OMB.lumS = m4Lumiere(cs, SOLEIL, OMB.hs, 600);
+    // faces arrière seulement : le sol et les murs ne se font plus d'ombre à eux-mêmes (plus d'acné)
+    gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT);
+    passeProf(OMB.S, OMB.lumS, decorS);
+    gl.cullFace(gl.BACK); gl.disable(gl.CULL_FACE);
+    OMB.top = E[1] + 120; const ch = [E[0], E[1], E[2]];
+    OMB.lumH = m4Lumiere([ch[0], OMB.top - 160, ch[2]], [0, 1, 0], OMB.ha, 320); OMB.hc = ch;
+    passeProf(OMB.H, OMB.lumH, decorS);
+  }
+  // la carte des voitures, à chaque image
+  const cd = [E[0] + F[0] * OMB.hd * 0.55, E[1], E[2] + F[2] * OMB.hd * 0.55];
+  const pasD = 2 * OMB.hd / OMB.D.taille; cd[0] = Math.round(cd[0] / pasD) * pasD; cd[2] = Math.round(cd[2] / pasD) * pasD;
+  OMB.lumD = m4Lumiere(cd, SOLEIL, OMB.hd, 300);
+  passeProf(OMB.D, OMB.lumD, () => { for (const v of jeu.voitures) if (Math.abs(v.x - cd[0]) < OMB.hd + 6 && Math.abs(v.z - cd[2]) < OMB.hd + 6) voitureProf(v); });
+  gl.colorMask(true, true, true, true);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(vp[0], vp[1], vp[2], vp[3]);
+  gl.useProgram(prog);
+  gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2); gl.enable(gl.CULL_FACE);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, OMB.S.t);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, OMB.D.t);
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, OMB.H.t);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.uniformMatrix4fv(U.uLumS, false, OMB.lumS); gl.uniformMatrix4fv(U.uLumD, false, OMB.lumD); gl.uniformMatrix4fv(U.uLumH, false, OMB.lumH);
+  gl.uniform4f(U.uOmbT, 1 / OMB.S.taille, 1 / OMB.D.taille, 1 / OMB.H.taille, 320);
+  gl.uniform1f(U.uHautTop, OMB.top); gl.uniform1f(U.uHautDemi, OMB.ha);
+  gl.uniform4f(U.uOmb, 1, 1, 1, QUALITE_GFX ? 8 : 4);
+}
+// le reflet plan des voitures (ordi seulement) : une texture RGBA à mi-résolution, alpha = là où il y a une voiture
+const REFL = { f: null, t: null, rb: null, w: 0, h: 0 };
+function majReflet(vue, proj){
+  REFLET_ROUTE = false;
+  if (!QUALITE_GFX || !jeu.joueur || NUIT || !vue) return;
+  const w = Math.max(2, toile.width >> 1), h = Math.max(2, toile.height >> 1);
+  if (REFL.w !== w || REFL.h !== h){
+    if (!REFL.f){ REFL.f = gl.createFramebuffer(); REFL.t = gl.createTexture(); REFL.rb = gl.createRenderbuffer(); }
+    gl.bindTexture(gl.TEXTURE_2D, REFL.t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, REFL.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, REFL.f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, REFL.t, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, REFL.rb);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE){ gl.bindFramebuffer(gl.FRAMEBUFFER, null); REFL.w = -1; return; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); REFL.w = w; REFL.h = h;
+  }
+  if (REFL.w < 0) return;
+  const y0 = jeu.joueur.y;
+  const R = [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 2 * y0, 0, 1];
+  const vp = gl.getParameter(gl.VIEWPORT);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, REFL.f); gl.viewport(0, 0, w, h);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const Vr = m4Mul(vue, R);
+  gl.uniformMatrix4fv(U.uVue, false, Vr);
+  gl.uniform1f(U.uClipY, y0 - 0.05);
+  GRADE_ON = false; PASSE_REFLET = true;
+  for (const v of jeu.voitures){
+    const xv = vue[0]*v.x + vue[4]*v.y + vue[8]*v.z + vue[12], zv = vue[2]*v.x + vue[6]*v.y + vue[10]*v.z + vue[14];
+    if (zv > 4 || zv < -160 || Math.abs(xv) > -zv * 1.6 + 8) continue;
+    dessinerVoiture(v);
+  }
+  PASSE_REFLET = false; GRADE_ON = true;
+  gl.uniform1f(U.uClipY, -1e9);
+  gl.uniformMatrix4fv(U.uVue, false, vue);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(vp[0], vp[1], vp[2], vp[3]);
+  gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, REFL.t); gl.activeTexture(gl.TEXTURE0);
+  REFLET_ROUTE = true;
+}
 function tracer(obj, modele, teinte, ambiante, texture){
   gl.bindBuffer(gl.ARRAY_BUFFER, obj.pos); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, obj.nor); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
@@ -2025,6 +2235,7 @@ function tracer(obj, modele, teinte, ambiante, texture){
   gl.uniform1f(U.uAmbiante, ambiante === undefined ? AMBIANTE : ambiante);
   gl.uniform1f(U.uGrain, obj.grain ? 1 : 0);
   gl.uniform4fv(U.uMat, obj.mat || MAT);
+  gl.uniform1f(U.uRefl, REFLET_ROUTE && (obj.mat || MAT) === MATS.route ? 1 : 0);
   gl.uniform1f(U.uCielProc, obj === objCiel ? 1 : 0);
   // pas d'étalonnage sur ce qui se mélange (ombres multipliées, halos additifs, fantômes)
   gl.uniform1f(U.uGrade, GRADE_ON && !gl.isEnabled(gl.BLEND) ? 1 : 0);
@@ -9413,7 +9624,7 @@ function dessinerVoiture(v){
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.DST_COLOR, gl.ZERO);
   gl.depthMask(false);
-  if (!v.fantomeA) tracer(objOmbre, O, [1,1,1], 1.0, texOmbre);
+  if (!v.fantomeA && !PASSE_REFLET) tracer(objOmbre, O, OMB && !NUIT ? [1.35, 1.35, 1.35] : [1,1,1], 1.0, texOmbre);
   gl.depthMask(true);
   gl.disable(gl.BLEND);
   if (v.fantomeA){ gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, v.fantomeA); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.depthMask(false); }
@@ -9427,7 +9638,7 @@ function dessinerVoiture(v){
   // Plaque arrière
   const PL = m4Mul(m4Mul(M, m4Translation(0, mail.hauteurPlaque, mail.arriere)),
                    m4Echelle(0.26, 0.065, 1));
-  tracer(objPlaque, PL, [1,1,1], 0.75, VOITURES[v.modele].texImm);
+  if (!PASSE_REFLET) tracer(objPlaque, PL, [1,1,1], 0.75, VOITURES[v.modele].texImm);
 
   for (const r of mail.roues){
     let R = m4Mul(M, m4Translation(r.x, r.y, r.z));
@@ -9479,6 +9690,9 @@ function rendre(){
   if (vue) gl.uniform3f(U.uCam, -(vue[0]*vue[12] + vue[1]*vue[13] + vue[2]*vue[14]), -(vue[4]*vue[12] + vue[5]*vue[13] + vue[6]*vue[14]), -(vue[8]*vue[12] + vue[9]*vue[13] + vue[10]*vue[14]));
   gl.uniform3fv(U.uEnvH, horizonV); gl.uniform1f(U.uNuitF, NUIT ? 1 : 0); gl.uniform2f(U.uRes, toile.width, toile.height);
   MAT = MATS.defaut; GRADE_ON = true;
+  try { majOmbres(vue); } catch (e) { if (!window._errOmb){ window._errOmb = 1; console.warn("ombres", e); } gl.useProgram(prog); gl.uniform4f(U.uOmb, 0, 0, 0, 4); }
+  try { majReflet(vue); } catch (e) { if (!window._errRef){ window._errRef = 1; console.warn("reflet", e); } REFLET_ROUTE = false; gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+  gl.clearColor(HORIZON[0], HORIZON[1], HORIZON[2], 1);
 
   // Ciel : ni lumière ni brume, et il ne doit rien masquer
   gl.uniform1f(U.uBrumeDebut, 1e9); gl.uniform1f(U.uBrumeFin, 1e9 + 1);
@@ -14383,6 +14597,7 @@ function photoVoiture(i, silhouette){
     gl.uniform3fv(U.uBrume, [0, 0, 0]);
     gl.uniform1f(U.uBrumeDebut, 1e9); gl.uniform1f(U.uBrumeFin, 1e9 + 1);
     gl.uniform3f(U.uCam, 5.8, 2.2, 7.4); gl.uniform3f(U.uEnvH, 0.78, 0.80, 0.86); gl.uniform1f(U.uNuitF, 0); gl.uniform2f(U.uRes, W, H);
+    gl.uniform4f(U.uOmb, 0, 0, 0, 4); REFLET_ROUTE = false;
     dessinerVoiture({ modele: i, x: 0, y: 0, z: 0, cap: 0, tangage: 0, roulis: 0, braquage: 0.22, rotRoue: 0, coul });
     const px = new Uint8Array(W * H * 4);
     gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
