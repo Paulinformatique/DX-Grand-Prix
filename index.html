@@ -840,6 +840,12 @@ try { (function(){
     <button class="lien" data-eff="reduits">Réduits</button>
   </div>
   <p class="aide" style="margin:-6px 0 0">Réduits : flashs plein écran beaucoup plus doux et presque plus de tremblements de la caméra.</p>
+  <div class="rangee" id="joueur-gfx" role="radiogroup" aria-label="Graphismes">
+    <span class="aide" style="margin:0">Graphismes</span>
+    <button class="lien" data-gfx="normal">Normal</button>
+    <button class="lien" data-gfx="ultra">Ultra</button>
+  </div>
+  <p class="aide" style="margin:-6px 0 0">Ultra : ombres projetées, occlusion, reflets des voitures sur la piste, brouillard et rayons de soleil, bloom, flou de mouvement. Plus beau, mais plus lourd : à garder pour un bon ordi. Le jeu recharge la page quand tu changes.</p>
   <div class="liste" id="joueur-tchat" style="width:min(100%,520px)"></div>
   <div class="liste" id="joueur-stats" style="width:min(100%,520px)"></div>
   <div class="rangee">
@@ -1864,7 +1870,7 @@ void main(){
       if (uOmbN > 0.5){
         vec4 ln = uLumN * vec4(vMonde, 1.0); vec2 qn = ln.xy * 0.5 + 0.5;
         float bn = min(min(qn.x, 1.0 - qn.x), min(qn.y, 1.0 - qn.y));
-        if (bn > 0.0){ float shN = ombreDe(uOmbreN, uLumN, vMonde + n0 * 0.10 + uLumiere * 0.04, 1.0 / 2048.0, (0.03 + 0.12 * (1.0 - nl0)) / 400.0); sh = mix(sh, shN, smoothstep(0.0, 0.12, bn)); }
+        if (bn > 0.0){ float shN = ombreDe(uOmbreN, uLumN, vMonde + n0 * 0.18 + uLumiere * 0.08, 1.0 / 2048.0, (0.10 + 0.35 * (1.0 - nl0)) / 400.0); sh = mix(sh, shN, smoothstep(0.0, 0.12, bn)); }
       }
     }
     if (uOmb.y > 0.5 && uMat.w < 0.5) sh = min(sh, ombreDe(uOmbreD, uLumD, wp, uOmbT.y, (0.03 + 0.10 * (1.0 - nl0)) / 300.0));
@@ -1967,8 +1973,13 @@ const MATS = {
   eau: [0.95, 0.08, 0.6, 0],
 };
 let MAT = MATS.defaut, GRADE_ON = true, REFLET_ROUTE = false, PASSE_REFLET = false, SSS = 0, VOLUM = false, DERNIERE_PROJ = null;
-const QUALITE_GFX = (() => { try { return matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 600 ? 0 : 1; } catch (e) { return 1; } })();
-gl.uniform1f(U.uQualite, QUALITE_GFX);
+/* Graphismes (onglet Joueur) : « normal » par défaut pour tout le monde (rendu léger : matières, ciel, étalonnage, particules) ;
+   « ultra » ajoute les passes lourdes (ombres, occlusion, cascade, reflets plans, volumétrique, bloom, god rays, flou, chaleur). */
+const GFX_ULTRA = (() => { try { return localStorage.getItem("dx-graphismes") === "ultra"; } catch (e) { return false; } })();
+const QUALITE_GFX = GFX_ULTRA ? 1 : 0;
+// le détail des matières (bruit, relief) reste complet sur ordi même en Normal ; allégé sur téléphone sauf en Ultra
+const BUREAU_GFX = (() => { try { return !(matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 600); } catch (e) { return true; } })();
+gl.uniform1f(U.uQualite, GFX_ULTRA || BUREAU_GFX ? 1 : 0);
 gl.uniform4fv(U.uMat, MATS.defaut); gl.uniform1f(U.uCielProc, 0); gl.uniform1f(U.uGrade, 1); gl.uniform2f(U.uRes, 1, 1);
 gl.uniform3f(U.uCam, 0, 0, 0); gl.uniform3f(U.uEnvH, 0.8, 0.8, 0.85); gl.uniform1f(U.uNuitF, 0);
 gl.uniform1i(U.uOmbreS, 1); gl.uniform1i(U.uOmbreD, 2); gl.uniform1i(U.uHaut, 3); gl.uniform1i(U.uReflTex, 4);
@@ -2198,7 +2209,7 @@ function fboProf(taille){
   return ok ? { f, t, taille } : null;
 }
 const OMB = (() => {
-  if (!EXT_PROF || !progP) return null;
+  if (!GFX_ULTRA || !EXT_PROF || !progP) return null;
   try {
     const q = QUALITE_GFX;
     const S = fboProf(q ? 2048 : 1024), D = fboProf(1024), H = fboProf(q ? 1024 : 512), N = q ? fboProf(2048) : null;
@@ -2347,7 +2358,7 @@ const PART = (() => { try {
     "gl_FragColor = vec4(vC.rgb * l, vC.a * smoothstep(0.5, 0.05, d) * (0.6 + 0.4 * z)); }",
     ["aP", "aC", "aS"]);
   if (!p) return null;
-  const N = QUALITE_GFX ? 900 : 300;
+  const N = GFX_ULTRA || BUREAU_GFX ? 900 : 300;
   return { p, uPV: gl.getUniformLocation(p, "uPV"), uEch: gl.getUniformLocation(p, "uEch"), buf: gl.createBuffer(), N,
     L: [], data: new Float32Array(N * 8), t: 0 };
 } catch (e) { return null; } })();
@@ -14978,6 +14989,11 @@ function rafraichirControle(){
     b.setAttribute("aria-checked", String(choisi));
     b.style.color = choisi ? "#141008" : ""; b.style.background = choisi ? "var(--or)" : ""; b.style.borderRadius = "6px";
   }
+  for (const b of document.querySelectorAll("#joueur-gfx [data-gfx]")){
+    const choisi = b.getAttribute("data-gfx") === (GFX_ULTRA ? "ultra" : "normal");
+    b.setAttribute("aria-checked", String(choisi));
+    b.style.color = choisi ? "#141008" : ""; b.style.background = choisi ? "var(--or)" : ""; b.style.borderRadius = "6px";
+  }
   const m = modeControle();
   for (const b of document.querySelectorAll("#joueur-controle [data-ctrl]")){
     const choisi = b.getAttribute("data-ctrl") === m;
@@ -14991,6 +15007,14 @@ document.getElementById("joueur-effets").addEventListener("click", (e) => {
   if (!b) return;
   carriere.effets = b.getAttribute("data-eff") === "reduits" ? "reduits" : "normaux";
   sauver(); rafraichirControle();
+});
+document.getElementById("joueur-gfx").addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-gfx]");
+  if (!b) return;
+  const v = b.getAttribute("data-gfx") === "ultra" ? "ultra" : "normal";
+  if (v === (GFX_ULTRA ? "ultra" : "normal")) return;
+  try { localStorage.setItem("dx-graphismes", v); } catch (e) {}
+  sauver(); location.reload();
 });
 document.getElementById("joueur-controle").addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-ctrl]");
